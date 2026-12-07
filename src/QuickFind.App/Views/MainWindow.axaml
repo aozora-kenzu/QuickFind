@@ -1,0 +1,1211 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:QuickFind.App.ViewModels"
+        xmlns:models="using:QuickFind.Core.Models"
+        xmlns:conv="using:QuickFind.App.Converters"
+        x:Class="QuickFind.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="QuickFind"
+        Icon="avares://QuickFind.App/Assets/Icons/app.ico"
+        Width="1220"
+        Height="760"
+        MinWidth="860"
+        MinHeight="540"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="38">
+
+  <!-- Bingkai luar jendela tanpa border bawaan OS -->
+  <Border BorderBrush="{DynamicResource ZedBorderBrush}"
+          BorderThickness="1"
+          Background="{DynamicResource ZedCanvasBrush}">
+    <Grid RowDefinitions="38,Auto,Auto,*,28">
+
+      <!-- 1. Header Frameless Kustom bergaya zed.dev -->
+      <Border Grid.Row="0"
+              Background="{DynamicResource ZedSurfaceBrush}"
+              BorderBrush="{DynamicResource ZedBorderBrush}"
+              BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,Auto">
+          <!-- Area seret (drag) dan info identitas aplikasi -->
+          <Border x:Name="TitleBarDragArea"
+                  Grid.Column="0"
+                  Background="Transparent"
+                  Padding="12,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <PathIcon Data="{StaticResource IconAppLogo}"
+                        Width="16"
+                        Height="16"
+                        Foreground="{DynamicResource ZedAccentBrush}"
+                        VerticalAlignment="Center" />
+              <TextBlock Text="QuickFind"
+                         FontWeight="SemiBold"
+                         FontSize="13"
+                         Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                         VerticalAlignment="Center" />
+              <Border Background="{DynamicResource ZedAccentSoftBrush}"
+                      BorderBrush="{DynamicResource ZedAccentBrush}"
+                      BorderThickness="1"
+                      CornerRadius="3"
+                      Padding="6,1"
+                      VerticalAlignment="Center">
+                <TextBlock Text="{Binding IndexModeBadge}"
+                           FontSize="10.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZedAccentBrush}" />
+              </Border>
+              <TextBlock Text="Administrator"
+                         IsVisible="{Binding IsAdmin}"
+                         FontSize="10.5"
+                         Foreground="{DynamicResource ZedSuccessBrush}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <!-- Tombol utilitas header (semua icon-only dengan tooltip) dan kontrol jendela -->
+          <StackPanel Grid.Column="1"
+                      Orientation="Horizontal"
+                      Spacing="2"
+                      Margin="0,0,6,0"
+                      VerticalAlignment="Center">
+
+            <!-- Tombol pemilihan tema: System / Dark / Light (Icon Only) -->
+            <Button Classes="zed-icon-btn"
+                    Command="{Binding CycleThemeCommand}"
+                    ToolTip.Tip="{Binding ThemeTooltip}">
+              <Panel>
+                <PathIcon Data="{StaticResource IconThemeSystem}"
+                          Width="15" Height="15"
+                          IsVisible="{Binding IsSystemTheme}" />
+                <PathIcon Data="{StaticResource IconThemeDark}"
+                          Width="14" Height="14"
+                          IsVisible="{Binding IsDarkTheme}" />
+                <PathIcon Data="{StaticResource IconThemeLight}"
+                          Width="15" Height="15"
+                          IsVisible="{Binding IsLightTheme}" />
+              </Panel>
+            </Button>
+
+            <!-- Tombol Restart as Admin jika belum dalam mode Administrator -->
+            <Button Classes="zed-icon-btn"
+                    Command="{Binding RestartAsAdminCommand}"
+                    IsVisible="{Binding !IsAdmin}"
+                    ToolTip.Tip="Restart as Administrator for NTFS MFT Turbo Scan">
+              <PathIcon Data="{StaticResource IconAdminBolt}"
+                        Width="14" Height="14"
+                        Foreground="{DynamicResource ZedWarningBrush}" />
+            </Button>
+
+            <!-- Tombol Re-index -->
+            <Button Classes="zed-icon-btn"
+                    Command="{Binding ReindexCommand}"
+                    ToolTip.Tip="Rebuild Index (F5)">
+              <PathIcon Data="{StaticResource IconRefresh}"
+                        Width="14" Height="14" />
+            </Button>
+
+            <!-- Tombol About & Check Update -->
+            <Button Classes="zed-icon-btn"
+                    Command="{Binding OpenAboutModalCommand}"
+                    ToolTip.Tip="About QuickFind &amp; Updates (F1)">
+              <PathIcon Data="{StaticResource IconInfoCircle}"
+                        Width="14" Height="14" />
+            </Button>
+
+            <Border Width="1" Height="16"
+                    Background="{DynamicResource ZedBorderStrongBrush}"
+                    Margin="4,0" />
+
+            <!-- Tombol jendela kustom -->
+            <Button x:Name="MinimizeButton"
+                    Classes="zed-window-btn"
+                    ToolTip.Tip="Minimize">
+              <PathIcon Data="{StaticResource IconMinimize}" Width="12" Height="12" />
+            </Button>
+            <Button x:Name="MaximizeButton"
+                    Classes="zed-window-btn"
+                    ToolTip.Tip="Maximize / Restore">
+              <Panel>
+                <PathIcon x:Name="MaximizeIcon" Data="{StaticResource IconMaximize}" Width="12" Height="12" />
+                <PathIcon x:Name="RestoreIcon" Data="{StaticResource IconRestore}" Width="12" Height="12" IsVisible="False" />
+              </Panel>
+            </Button>
+            <Button x:Name="CloseButton"
+                    Classes="zed-window-btn zed-window-close"
+                    ToolTip.Tip="Close">
+              <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- 2. Bar Pencarian Utama & Tombol Aksi Berkas (Icon-Only) -->
+      <Border Grid.Row="1"
+              Background="{DynamicResource ZedCanvasBrush}"
+              BorderBrush="{DynamicResource ZedBorderBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="12,10">
+        <Grid ColumnDefinitions="*,Auto">
+          <!-- Kotak input pencarian beserta toggle inline -->
+          <Border Grid.Column="0"
+                  Classes="zed-search-container"
+                  Padding="12,2,6,2">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <PathIcon Grid.Column="0"
+                        Data="{StaticResource IconSearch}"
+                        Width="15" Height="15"
+                        Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                        Margin="2,0,10,0"
+                        VerticalAlignment="Center" />
+
+              <TextBox x:Name="SearchBox"
+                       Grid.Column="1"
+                       Classes="zed-search-input"
+                       Text="{Binding SearchText}"
+                       Watermark="Search files and folders... (* ? wildcards, ext:pdf, in:D:\Folder, size:&gt;10mb, dm:7d)"
+                       FontSize="13"
+                       VerticalContentAlignment="Center"
+                       Padding="4,7,8,7" />
+
+              <StackPanel Grid.Column="2"
+                          Orientation="Horizontal"
+                          Spacing="2"
+                          VerticalAlignment="Center">
+                <Button Classes="zed-icon-btn"
+                        Command="{Binding ClearSearchCommand}"
+                        IsVisible="{Binding HasSearchText}"
+                        Width="26" Height="26"
+                        ToolTip.Tip="Clear Search (Esc)">
+                  <PathIcon Data="{StaticResource IconClear}" Width="12" Height="12" />
+                </Button>
+
+                <ToggleButton Classes="zed-toggle-btn"
+                              IsChecked="{Binding CaseSensitive}"
+                              ToolTip.Tip="Match Case">
+                  <PathIcon Data="{StaticResource IconCaseSensitive}" Width="15" Height="15" />
+                </ToggleButton>
+
+                <ToggleButton Classes="zed-toggle-btn"
+                              IsChecked="{Binding UseRegex}"
+                              ToolTip.Tip="Use Regular Expression">
+                  <PathIcon Data="{StaticResource IconRegex}" Width="14" Height="14" />
+                </ToggleButton>
+
+                <ToggleButton Classes="zed-toggle-btn"
+                              IsChecked="{Binding MatchFullPath}"
+                              ToolTip.Tip="Match Full Path">
+                  <PathIcon Data="{StaticResource IconFullPath}" Width="14" Height="14" />
+                </ToggleButton>
+
+                <ToggleButton Classes="zed-toggle-btn"
+                              IsChecked="{Binding IsPreviewVisible}"
+                              ToolTip.Tip="Toggle Preview Panel (Ctrl+P)">
+                  <PathIcon Data="{StaticResource IconPreviewPane}" Width="14" Height="14" />
+                </ToggleButton>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- Tombol aksi cepat untuk item terpilih (Icon Only dengan Tooltip) -->
+          <Border Grid.Column="1"
+                  Margin="10,0,0,0"
+                  Background="{DynamicResource ZedSurfaceBrush}"
+                  BorderBrush="{DynamicResource ZedBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="5"
+                  Padding="4,2">
+            <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+              <Button Classes="zed-icon-btn"
+                      Command="{Binding OpenSelectedCommand}"
+                      IsEnabled="{Binding HasSelectedItem}"
+                      ToolTip.Tip="Open File or Folder (Enter)">
+                <PathIcon Data="{StaticResource IconOpenExternal}" Width="14" Height="14" />
+              </Button>
+              <Button Classes="zed-icon-btn"
+                      Command="{Binding OpenInExplorerCommand}"
+                      IsEnabled="{Binding HasSelectedItem}"
+                      ToolTip.Tip="Reveal in Windows Explorer (Ctrl+Enter)">
+                <PathIcon Data="{StaticResource IconFolderOpen}" Width="14" Height="14" />
+              </Button>
+              <Button Classes="zed-icon-btn"
+                      Command="{Binding CopyPathCommand}"
+                      IsEnabled="{Binding HasSelectedItem}"
+                      ToolTip.Tip="Copy Full Path (Ctrl+C)">
+                <PathIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+              </Button>
+              <Button Classes="zed-icon-btn"
+                      Command="{Binding OpenTerminalCommand}"
+                      IsEnabled="{Binding HasSelectedItem}"
+                      ToolTip.Tip="Open Terminal Here">
+                <PathIcon Data="{StaticResource IconTerminal}" Width="14" Height="14" />
+              </Button>
+              <Button Classes="zed-danger-icon-btn"
+                      Command="{Binding RequestDeleteCommand}"
+                      IsEnabled="{Binding HasSelectedItem}"
+                      ToolTip.Tip="Move to Recycle Bin (Delete)">
+                <PathIcon Data="{StaticResource IconTrash}" Width="14" Height="14" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- 3. Bar Filter Kategori dan Metadata -->
+      <Border Grid.Row="2"
+              Background="{DynamicResource ZedSurfaceBrush}"
+              BorderBrush="{DynamicResource ZedBorderBrush}"
+              BorderThickness="0,0,0,1"
+              Padding="12,5">
+        <Grid ColumnDefinitions="*,Auto">
+          <!-- Chip kategori cepat dengan efek garis hover memanjang -->
+          <ScrollViewer Grid.Column="0"
+                        HorizontalScrollBarVisibility="Auto"
+                        VerticalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="All"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=All}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Folders"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Folders}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Files"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Files}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Documents"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Documents}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Images"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Images}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Videos"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Videos}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Audio"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Audio}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Code"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Code}" />
+              <RadioButton Classes="zed-chip-btn" GroupName="CategoryGroup" Content="Archives"
+                           IsChecked="{Binding SelectedCategory, Converter={x:Static conv:EnumMatchConverter.Instance}, ConverterParameter=Archives}" />
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Filter tambahan: Folder Spesifik, Drive, Ekstensi, Ukuran, Tanggal -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0" VerticalAlignment="Center">
+            <TextBox Text="{Binding ExtensionFilter}"
+                     Watermark="ext (.pdf)"
+                     Width="104"
+                     Height="28"
+                     FontSize="11.5"
+                     VerticalContentAlignment="Center"
+                     Padding="8,0"
+                     ToolTip.Tip="Filter by file extension" />
+
+            <!-- Tombol ikon pilih folder spesifik -->
+            <Button Classes="zed-icon-btn"
+                    Command="{Binding OpenFolderModalCommand}"
+                    ToolTip.Tip="{Binding ScopeFolderTooltip}">
+              <PathIcon Data="{StaticResource IconFolderSearch}"
+                        Width="15" Height="15"
+                        Foreground="{DynamicResource ZedAccentBrush}" />
+            </Button>
+
+            <!-- Badge cakupan folder aktif beserta tombol hapus cakupan -->
+            <Border IsVisible="{Binding HasScopeFolder}"
+                    Background="{DynamicResource ZedAccentSoftBrush}"
+                    BorderBrush="{DynamicResource ZedAccentBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Height="28"
+                    Padding="8,0,4,0">
+              <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        Cursor="Hand"
+                        Command="{Binding OpenFolderModalCommand}"
+                        ToolTip.Tip="{Binding ScopeFolderTooltip}">
+                  <TextBlock Text="{Binding ScopeFolderLabel}"
+                             FontSize="11.5"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource ZedAccentBrush}"
+                             MaxWidth="130"
+                             TextTrimming="CharacterEllipsis"
+                             VerticalAlignment="Center" />
+                </Button>
+                <Button Classes="zed-icon-btn"
+                        Width="20" Height="20"
+                        Command="{Binding ClearScopeFolderCommand}"
+                        ToolTip.Tip="Clear folder scope">
+                  <PathIcon Data="{StaticResource IconClear}"
+                            Width="10" Height="10"
+                            Foreground="{DynamicResource ZedAccentBrush}" />
+                </Button>
+              </StackPanel>
+            </Border>
+
+            <ComboBox ItemsSource="{Binding AvailableDrives}"
+                      SelectedItem="{Binding SelectedDrive}"
+                      IsVisible="{Binding !HasScopeFolder}"
+                      Width="128"
+                      ToolTip.Tip="Filter by drive" />
+            <ComboBox ItemsSource="{Binding SizeFilterOptions}"
+                      SelectedIndex="{Binding SelectedSizeIndex}"
+                      Width="120"
+                      ToolTip.Tip="Filter by file size" />
+            <ComboBox ItemsSource="{Binding DateFilterOptions}"
+                      SelectedIndex="{Binding SelectedDateIndex}"
+                      Width="130"
+                      ToolTip.Tip="Filter by date modified" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- 4. Ruang Kerja Utama: Daftar Hasil + Panel Preview -->
+      <Grid x:Name="WorkspaceGrid" Grid.Row="3">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MinWidth="400" />
+          <ColumnDefinition Width="4" />
+          <ColumnDefinition Width="350" MinWidth="240" MaxWidth="640" />
+        </Grid.ColumnDefinitions>
+        <!-- Daftar hasil pencarian tervirtualisasi -->
+        <Grid Grid.Column="0" RowDefinitions="Auto,*">
+          <!-- Banner error Regex jika pola tidak valid -->
+          <Border Grid.Row="0"
+                  IsVisible="{Binding HasRegexError}"
+                  Background="{DynamicResource ZedDangerSoftBrush}"
+                  BorderBrush="{DynamicResource ZedDangerBrush}"
+                  BorderThickness="0,0,0,1"
+                  Padding="12,5">
+            <TextBlock Text="{Binding RegexError}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource ZedDangerBrush}" />
+          </Border>
+
+          <DataGrid x:Name="ResultsGrid"
+                    Grid.Row="1"
+                    ItemsSource="{Binding Results}"
+                    SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True"
+                    CanUserReorderColumns="True"
+                    CanUserResizeColumns="True"
+                    CanUserSortColumns="True"
+                    SelectionMode="Single"
+                    DoubleTapped="ResultsGrid_OnDoubleTapped">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Open" InputGesture="Enter" Command="{Binding OpenSelectedCommand}">
+                  <MenuItem.Icon>
+                    <PathIcon Data="{StaticResource IconOpenExternal}" Width="14" Height="14" />
+                  </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Reveal in Explorer" InputGesture="Ctrl+Enter" Command="{Binding OpenInExplorerCommand}">
+                  <MenuItem.Icon>
+                    <PathIcon Data="{StaticResource IconFolderOpen}" Width="14" Height="14" />
+                  </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Search Inside Folder" Command="{Binding SearchInSelectedFolderCommand}">
+                  <MenuItem.Icon>
+                    <PathIcon Data="{StaticResource IconFolderSearch}" Width="14" Height="14" Foreground="{DynamicResource ZedAccentBrush}" />
+                  </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Copy Full Path" InputGesture="Ctrl+C" Command="{Binding CopyPathCommand}">
+                  <MenuItem.Icon>
+                    <PathIcon Data="{StaticResource IconCopy}" Width="14" Height="14" />
+                  </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Open Terminal Here" Command="{Binding OpenTerminalCommand}">
+                  <MenuItem.Icon>
+                    <PathIcon Data="{StaticResource IconTerminal}" Width="14" Height="14" />
+                  </MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Classes="danger-item" Header="Move to Recycle Bin" InputGesture="Delete" Command="{Binding RequestDeleteCommand}">
+                  <MenuItem.Icon>
+                    <PathIcon Data="{StaticResource IconTrash}" Width="14" Height="14" Foreground="{DynamicResource ZedDangerBrush}" />
+                  </MenuItem.Icon>
+                </MenuItem>
+              </ContextMenu>
+            </DataGrid.ContextMenu>
+
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Header="Name" Width="300" MinWidth="180" SortMemberPath="Name">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:FileItemViewModel">
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="16,0,12,0" VerticalAlignment="Center">
+                      <Image Source="{Binding SvgIcon}"
+                             IsVisible="{Binding HasSvgIcon}"
+                             Width="16" Height="16"
+                             VerticalAlignment="Center" />
+                      <PathIcon Data="{Binding FallbackGeometry}"
+                                IsVisible="{Binding UseFallbackIcon}"
+                                Width="15" Height="15"
+                                Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                                VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Name}"
+                                 VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn Header="Location" Width="*" MinWidth="140" SortMemberPath="ParentPath">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:FileItemViewModel">
+                    <TextBlock Text="{Binding ParentPath}"
+                               Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="14,0,14,0"
+                               VerticalAlignment="Center" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn Header="Size" Width="112" MinWidth="88" SortMemberPath="FormattedSize">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:FileItemViewModel">
+                    <TextBlock Text="{Binding FormattedSize}"
+                               Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="14,0,12,0"
+                               VerticalAlignment="Center" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn Header="Date Modified" Width="186" MinWidth="172" SortMemberPath="FormattedDate">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="vm:FileItemViewModel">
+                    <TextBlock Text="{Binding FormattedDate}"
+                               Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="14,0,22,0"
+                               VerticalAlignment="Center" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+
+          <!-- Tampilan awal kosong sebelum pengguna mengetik pencarian -->
+          <Border Grid.Row="1"
+                  IsVisible="{Binding IsSearchIdle}"
+                  Background="{DynamicResource ZedCanvasBrush}">
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="14"
+                        MaxWidth="520"
+                        Margin="24">
+              <Border Width="48" Height="48"
+                      CornerRadius="12"
+                      Background="{DynamicResource ZedSurfaceBrush}"
+                      BorderBrush="{DynamicResource ZedBorderBrush}"
+                      BorderThickness="1"
+                      HorizontalAlignment="Center">
+                <PathIcon Data="{StaticResource IconSearch}"
+                          Width="22" Height="22"
+                          Foreground="{DynamicResource ZedAccentBrush}" />
+              </Border>
+
+              <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <TextBlock Text="Ready to Search"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding IdleSubtitleText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
+
+              <StackPanel Orientation="Horizontal"
+                          Spacing="8"
+                          HorizontalAlignment="Center"
+                          Margin="0,4,0,0">
+                <Button Classes="zed-hint-chip"
+                        Content="*.pdf"
+                        Command="{Binding ApplyQuickQueryCommand}"
+                        CommandParameter="*.pdf"
+                        ToolTip.Tip="Search PDF files" />
+                <Button Classes="zed-hint-chip"
+                        Content="ext:cs"
+                        Command="{Binding ApplyQuickQueryCommand}"
+                        CommandParameter="ext:cs"
+                        ToolTip.Tip="Filter C# source files" />
+                <Button Classes="zed-hint-chip"
+                        Content="type:folder"
+                        Command="{Binding ApplyQuickQueryCommand}"
+                        CommandParameter="type:folder"
+                        ToolTip.Tip="Show folders only" />
+                <Button Classes="zed-hint-chip"
+                        Content="size:&gt;10mb"
+                        Command="{Binding ApplyQuickQueryCommand}"
+                        CommandParameter="size:&gt;10mb"
+                        ToolTip.Tip="Find files larger than 10 MB" />
+                <Button Classes="zed-hint-chip"
+                        Content="dm:today"
+                        Command="{Binding ApplyQuickQueryCommand}"
+                        CommandParameter="dm:today"
+                        ToolTip.Tip="Modified today" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Tampilan kosong ketika pencarian tidak menemukan kecocokan -->
+          <Border Grid.Row="1"
+                  IsVisible="{Binding HasNoMatches}"
+                  Background="{DynamicResource ZedCanvasBrush}">
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10"
+                        Margin="24">
+              <PathIcon Data="{StaticResource IconSearch}"
+                        Width="28" Height="28"
+                        Foreground="{DynamicResource ZedTextMutedBrush}"
+                        HorizontalAlignment="Center" />
+              <TextBlock Text="No matching files or folders"
+                         FontSize="14.5"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                         HorizontalAlignment="Center" />
+              <TextBlock Text="Try broadening your keywords, clearing filters, or checking Regex mode."
+                         FontSize="12"
+                         Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                         HorizontalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- Pemisah panel yang dapat digeser -->
+        <GridSplitter Grid.Column="1"
+                      Width="4"
+                      HorizontalAlignment="Stretch"
+                      Background="{DynamicResource ZedBorderBrush}"
+                      IsVisible="{Binding IsPreviewVisible}"
+                      ResizeBehavior="PreviousAndNext"
+                      ResizeDirection="Columns" />
+
+        <!-- Panel Preview Cepat -->
+        <Border x:Name="PreviewPanelBorder"
+                Grid.Column="2"
+                HorizontalAlignment="Stretch"
+                IsVisible="{Binding IsPreviewVisible}"
+                Background="{DynamicResource ZedSurfaceBrush}"
+                BorderBrush="{DynamicResource ZedBorderBrush}"
+                BorderThickness="1,0,0,0">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <!-- Header Preview -->
+            <Border Grid.Row="0"
+                    BorderBrush="{DynamicResource ZedBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="12,9">
+              <StackPanel Spacing="2">
+                <TextBlock Text="Quick Preview"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZedAccentBrush}" />
+                <TextBlock Text="{Binding PreviewData.Name, FallbackValue='No item selected'}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding PreviewData.TypeLabel, FallbackValue='Select a file or folder to inspect'}"
+                           FontSize="11"
+                           Foreground="{DynamicResource ZedTextSecondaryBrush}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Konten Preview -->
+            <Grid Grid.Row="1" Margin="12">
+              <TextBlock Text="Select an item to preview."
+                         IsVisible="{Binding !HasPreviewItem}"
+                         Foreground="{DynamicResource ZedTextMutedBrush}"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+
+              <!-- Preview Gambar -->
+              <Border IsVisible="{Binding IsImagePreview}"
+                      Background="{DynamicResource ZedInputBrush}"
+                      BorderBrush="{DynamicResource ZedBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="5"
+                      Padding="8">
+                <Image Source="{Binding PreviewBitmap}"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+              </Border>
+
+              <!-- Preview Teks / Kode -->
+              <Border IsVisible="{Binding IsTextPreview}"
+                      Background="{DynamicResource ZedInputBrush}"
+                      BorderBrush="{DynamicResource ZedBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="5"
+                      Padding="10">
+                <Grid RowDefinitions="*,Auto">
+                  <ScrollViewer Grid.Row="0"
+                                HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Auto">
+                    <SelectableTextBlock Text="{Binding PreviewData.TextContent}"
+                                         FontSize="11.5"
+                                         Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                                         TextWrapping="Wrap" />
+                  </ScrollViewer>
+                  <TextBlock Grid.Row="1"
+                             IsVisible="{Binding PreviewData.IsTruncated}"
+                             Text="Preview truncated to first 64 KB"
+                             FontSize="10.5"
+                             Foreground="{DynamicResource ZedTextMutedBrush}"
+                             Margin="0,8,0,0" />
+                </Grid>
+              </Border>
+
+              <!-- Preview Folder -->
+              <Border IsVisible="{Binding IsFolderPreview}"
+                      Background="{DynamicResource ZedInputBrush}"
+                      BorderBrush="{DynamicResource ZedBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="5"
+                      Padding="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <TextBlock Text="{Binding PreviewData.FolderSummary}"
+                             FontSize="11.5"
+                             Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                             TextWrapping="Wrap" />
+                </ScrollViewer>
+              </Border>
+
+              <!-- Preview Metadata Saja -->
+              <StackPanel IsVisible="{Binding IsMetadataOnlyPreview}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Spacing="8">
+                <PathIcon Data="{StaticResource IconFileGeneric}"
+                          Width="36" Height="36"
+                          Foreground="{DynamicResource ZedTextMutedBrush}" />
+                <TextBlock Text="Binary or unsupported preview format"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ZedTextSecondaryBrush}" />
+              </StackPanel>
+            </Grid>
+
+            <!-- Ringkasan Metadata Bawah -->
+            <Border Grid.Row="2"
+                    IsVisible="{Binding HasPreviewItem}"
+                    BorderBrush="{DynamicResource ZedBorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="12,10">
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="10">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Size:" FontSize="11" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding PreviewData.FormattedSize}" FontSize="11" Foreground="{DynamicResource ZedTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Modified:" FontSize="11" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PreviewData.ModifiedDate}" FontSize="11" Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Created:" FontSize="11" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PreviewData.CreatedDate}" FontSize="11" Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Attrs:" FontSize="11" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding PreviewData.AttributesText}" FontSize="11" Foreground="{DynamicResource ZedTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- 5. Status Bar Bawah -->
+      <Border Grid.Row="4"
+              Background="{DynamicResource ZedSurfaceBrush}"
+              BorderBrush="{DynamicResource ZedBorderBrush}"
+              BorderThickness="0,1,0,0"
+              Padding="12,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <ProgressBar IsIndeterminate="True"
+                         IsVisible="{Binding IsIndexing}"
+                         Width="54" Height="3"
+                         Foreground="{DynamicResource ZedAccentBrush}"
+                         VerticalAlignment="Center" />
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="•"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource ZedTextMutedBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="{Binding TotalIndexedCount, StringFormat={}{0:N0} indexed}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <TextBlock Text="{Binding MatchSummaryText}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                       VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ElapsedText}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource ZedAccentBrush}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- 6. Overlay Stack Notifikasi Toast In-App (Pojok Kanan Bawah) -->
+      <ItemsControl Grid.Row="0" Grid.RowSpan="5"
+                    ItemsSource="{Binding Toasts}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,18,40"
+                    IsHitTestVisible="True">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:ToastMessage">
+            <Border Margin="0,6,0,0"
+                    Width="330"
+                    Background="{DynamicResource ZedElevatedBrush}"
+                    BorderBrush="{DynamicResource ZedBorderStrongBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    BoxShadow="0 8 24 0 #55000000">
+              <Grid ColumnDefinitions="4,Auto,*,Auto">
+                <Border Grid.Column="0"
+                        CornerRadius="6,0,0,6"
+                        Background="{Binding Severity, Converter={x:Static conv:ToastSeverityToBrushConverter.Instance}}" />
+
+                <PathIcon Grid.Column="1"
+                          Data="{Binding Severity, Converter={x:Static conv:ToastSeverityToIconConverter.Instance}}"
+                          Foreground="{Binding Severity, Converter={x:Static conv:ToastSeverityToBrushConverter.Instance}}"
+                          Width="16" Height="16"
+                          Margin="10,12,8,12"
+                          VerticalAlignment="Top" />
+
+                <StackPanel Grid.Column="2" Margin="0,10,6,10" Spacing="2">
+                  <TextBlock Text="{Binding Title}"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+                  <TextBlock Text="{Binding Message}"
+                             FontSize="11"
+                             Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                             TextWrapping="Wrap"
+                             MaxLines="3"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <Button Grid.Column="3"
+                        Classes="zed-icon-btn"
+                        Width="26" Height="26"
+                        Margin="0,6,6,0"
+                        VerticalAlignment="Top"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DismissToastCommand}"
+                        CommandParameter="{Binding Id}"
+                        ToolTip.Tip="Dismiss">
+                  <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11" />
+                </Button>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- 7. Modal Konfirmasi Hapus Kustom (Bebas Dialog Bawaan OS/Browser) -->
+      <Border Grid.Row="0" Grid.RowSpan="5"
+              IsVisible="{Binding IsDeleteModalOpen}"
+              Background="{DynamicResource ZedBackdropBrush}"
+              IsHitTestVisible="True">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="440"
+                Background="{DynamicResource ZedElevatedBrush}"
+                BorderBrush="{DynamicResource ZedBorderStrongBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="20"
+                BoxShadow="0 16 40 0 #80000000">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Data="{StaticResource IconAlertTriangle}"
+                        Width="20" Height="20"
+                        Foreground="{DynamicResource ZedDangerBrush}" />
+              <TextBlock Text="Move to Recycle Bin?"
+                         FontSize="15"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+            </StackPanel>
+
+            <TextBlock Text="The selected item will be safely moved to the Windows Recycle Bin:"
+                       FontSize="12"
+                       Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                       TextWrapping="Wrap" />
+
+            <Border Background="{DynamicResource ZedInputBrush}"
+                    BorderBrush="{DynamicResource ZedBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="10,8">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding PendingDeleteItem.Name}"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding PendingDeleteItem.FullPath}"
+                           FontSize="11"
+                           Foreground="{DynamicResource ZedTextMutedBrush}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10"
+                        Margin="0,4,0,0">
+              <Button Classes="zed-modal-btn"
+                      Content="Cancel"
+                      Command="{Binding CancelDeleteCommand}" />
+              <Button Classes="zed-modal-btn zed-modal-danger"
+                      Content="Move to Recycle Bin"
+                      Command="{Binding ConfirmDeleteCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Border>
+
+      <!-- 8. Modal Pemilih Folder Spesifik Kustom (Bebas Dialog Bawaan OS/Browser) -->
+      <Border Grid.Row="0" Grid.RowSpan="5"
+              IsVisible="{Binding IsFolderModalOpen}"
+              Background="{DynamicResource ZedBackdropBrush}"
+              IsHitTestVisible="True">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="560"
+                Height="460"
+                Background="{DynamicResource ZedElevatedBrush}"
+                BorderBrush="{DynamicResource ZedBorderStrongBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="18"
+                BoxShadow="0 16 40 0 #80000000">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="10">
+            <!-- Header Modal -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <PathIcon Data="{StaticResource IconFolderSearch}"
+                          Width="18" Height="18"
+                          Foreground="{DynamicResource ZedAccentBrush}" />
+                <TextBlock Text="Select Search Folder"
+                           FontSize="14.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+              </StackPanel>
+              <Button Grid.Column="1"
+                      Classes="zed-icon-btn"
+                      Command="{Binding CancelFolderModalCommand}"
+                      ToolTip.Tip="Close">
+                <PathIcon Data="{StaticResource IconClose}" Width="12" Height="12" />
+              </Button>
+            </Grid>
+
+            <!-- Shortcut Drive Cepat -->
+            <ItemsControl Grid.Row="1" ItemsSource="{Binding BrowserDrives}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <Button Classes="zed-hint-chip"
+                          Content="{Binding}"
+                          Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).NavigateFolderBrowserCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Tip="Open drive root" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Bar Path Manual & Tombol Naik Level -->
+            <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+              <Button Grid.Column="0"
+                      Classes="zed-icon-btn"
+                      Command="{Binding NavigateUpFolderBrowserCommand}"
+                      ToolTip.Tip="Parent Folder">
+                <PathIcon Data="{StaticResource IconArrowUp}" Width="14" Height="14" />
+              </Button>
+              <TextBox x:Name="FolderBrowserPathBox"
+                       Grid.Column="1"
+                       Text="{Binding FolderBrowserPath}"
+                       FontSize="12"
+                       Padding="8,5"
+                       KeyDown="FolderBrowserPathBox_OnKeyDown" />
+              <Button Grid.Column="2"
+                      Classes="zed-icon-btn"
+                      Command="{Binding NavigateFolderBrowserCommand}"
+                      CommandParameter="{Binding FolderBrowserPath}"
+                      ToolTip.Tip="Open Path">
+                <PathIcon Data="{StaticResource IconChevronRight}" Width="14" Height="14" />
+              </Button>
+            </Grid>
+
+            <!-- Banner Error Path -->
+            <Border Grid.Row="3"
+                    IsVisible="{Binding HasFolderBrowserError}"
+                    Background="{DynamicResource ZedDangerSoftBrush}"
+                    BorderBrush="{DynamicResource ZedDangerBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="8,4">
+              <TextBlock Text="{Binding FolderBrowserError}"
+                         FontSize="11.5"
+                         Foreground="{DynamicResource ZedDangerBrush}" />
+            </Border>
+
+            <!-- Daftar Subfolder -->
+            <Border Grid.Row="4"
+                    Background="{DynamicResource ZedInputBrush}"
+                    BorderBrush="{DynamicResource ZedBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="5"
+                    Padding="4">
+              <ListBox ItemsSource="{Binding FolderBrowserSubfolders}"
+                       SelectedItem="{Binding SelectedBrowserFolder, Mode=TwoWay}"
+                       Background="Transparent"
+                       DoubleTapped="FolderBrowserList_OnDoubleTapped">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FolderNodeItem">
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,2">
+                      <PathIcon Data="{StaticResource IconFolderGeneric}"
+                                Width="14" Height="14"
+                                Foreground="{DynamicResource ZedWarningBrush}" />
+                      <TextBlock Text="{Binding Name}"
+                                 FontSize="12"
+                                 Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Border>
+
+            <!-- Footer Aksi Modal -->
+            <Grid Grid.Row="5" ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
+              <Button Grid.Column="0"
+                      Classes="zed-modal-btn"
+                      Content="Clear Scope"
+                      IsVisible="{Binding HasScopeFolder}"
+                      Command="{Binding ClearScopeFolderCommand}" />
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+                <Button Classes="zed-modal-btn"
+                        Content="Cancel"
+                        Command="{Binding CancelFolderModalCommand}" />
+                <Button Classes="zed-modal-btn"
+                        Content="Use This Folder"
+                        BorderBrush="{DynamicResource ZedAccentBrush}"
+                        Foreground="{DynamicResource ZedAccentBrush}"
+                        Command="{Binding ConfirmFolderScopeCommand}" />
+              </StackPanel>
+            </Grid>
+          </Grid>
+        </Border>
+      </Border>
+
+      <!-- 9. Modal About QuickFind & Pembaruan Aplikasi Kustom -->
+      <Border Grid.Row="0" Grid.RowSpan="5"
+              IsVisible="{Binding IsAboutModalOpen}"
+              Background="{DynamicResource ZedBackdropBrush}"
+              IsHitTestVisible="True">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="600"
+                Background="{DynamicResource ZedCanvasBrush}"
+                BorderBrush="{DynamicResource ZedBorderStrongBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                BoxShadow="0 20 48 0 #90000000">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <!-- Header Modal About -->
+            <Border Grid.Row="0"
+                    BorderBrush="{DynamicResource ZedBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="20,14">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="About QuickFind"
+                           FontSize="14.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZedTextPrimaryBrush}"
+                           VerticalAlignment="Center" />
+                <Border Grid.Column="1"
+                        BorderBrush="{DynamicResource ZedBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Background="{DynamicResource ZedSurfaceBrush}">
+                  <Button Classes="zed-icon-btn"
+                          Width="28" Height="28"
+                          Command="{Binding CloseAboutModalCommand}"
+                          ToolTip.Tip="Close (Esc)">
+                    <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11" />
+                  </Button>
+                </Border>
+              </Grid>
+            </Border>
+
+            <!-- Konten Utama Modal About -->
+            <StackPanel Grid.Row="1" Margin="20,16" Spacing="12">
+              <!-- Identitas Aplikasi -->
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Grid.Column="0"
+                        Width="44" Height="44"
+                        CornerRadius="10"
+                        Background="{DynamicResource ZedAccentSoftBrush}"
+                        BorderBrush="{DynamicResource ZedAccentBrush}"
+                        BorderThickness="1">
+                  <PathIcon Data="{StaticResource IconAppLogo}"
+                            Width="22" Height="22"
+                            Foreground="{DynamicResource ZedAccentBrush}" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                  <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="QuickFind"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+                    <Border Background="#2274C991"
+                            BorderBrush="{DynamicResource ZedSuccessBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="7,1"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="{Binding AppVersion}"
+                                 FontSize="11"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource ZedSuccessBrush}" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Text="Portable Instant Windows File &amp; Folder Search"
+                             FontSize="12"
+                             Foreground="{DynamicResource ZedTextSecondaryBrush}" />
+                </StackPanel>
+              </Grid>
+
+              <!-- Kartu Pembaruan Aplikasi (GitHub aozora-kenzu/QuickFind) -->
+              <Border Background="{DynamicResource ZedSurfaceBrush}"
+                      BorderBrush="{DynamicResource ZedBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="14,12">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Text="Application Update"
+                                 FontSize="12.5"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+                      <TextBlock Text="{Binding UpdateStatusText}"
+                                 FontSize="11.5"
+                                 Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                                 TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="zed-modal-btn"
+                            Content="{Binding UpdateActionButtonText}"
+                            IsEnabled="{Binding CanTriggerUpdateAction}"
+                            Command="{Binding CheckOrApplyUpdateCommand}"
+                            VerticalAlignment="Center" />
+                  </Grid>
+                  <ProgressBar Value="{Binding UpdateDownloadProgress}"
+                               Minimum="0"
+                               Maximum="100"
+                               Height="4"
+                               IsVisible="{Binding IsDownloadingUpdate}"
+                               Foreground="{DynamicResource ZedAccentBrush}" />
+                </StackPanel>
+              </Border>
+
+              <!-- Kartu Deskripsi Singkat -->
+              <Border Background="{DynamicResource ZedSurfaceBrush}"
+                      BorderBrush="{DynamicResource ZedBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="14,11">
+                <TextBlock Text="Portable Windows desktop utility for instant file &amp; folder search powered by hybrid NTFS MFT &amp; parallel scanning with live preview and real-time index sync."
+                           FontSize="12"
+                           Foreground="{DynamicResource ZedTextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           LineHeight="18" />
+              </Border>
+
+              <!-- Kartu Metadata Lengkap -->
+              <Border Background="{DynamicResource ZedSurfaceBrush}"
+                      BorderBrush="{DynamicResource ZedBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="14,12">
+                <Grid ColumnDefinitions="122,*"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                      RowSpacing="7">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Version" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AppVersion}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ZedSuccessBrush}" />
+
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Developer" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AppDeveloper}" FontSize="12" Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+
+                  <TextBlock Grid.Row="2" Grid.Column="0" Text="Email" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <Button Grid.Row="2" Grid.Column="1" Classes="zed-link-btn" Content="{Binding AppEmail}"
+                          Command="{Binding OpenExternalUrlCommand}" CommandParameter="mailto:aozora@botsec.dev" />
+
+                  <TextBlock Grid.Row="3" Grid.Column="0" Text="Website" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <Button Grid.Row="3" Grid.Column="1" Classes="zed-link-btn" Content="{Binding AppWebsite}"
+                          Command="{Binding OpenExternalUrlCommand}" CommandParameter="{Binding AppWebsite}" />
+
+                  <TextBlock Grid.Row="4" Grid.Column="0" Text="Telegram" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <Button Grid.Row="4" Grid.Column="1" Classes="zed-link-btn" Content="{Binding AppTelegram}"
+                          Command="{Binding OpenExternalUrlCommand}" CommandParameter="{Binding AppTelegram}" />
+
+                  <TextBlock Grid.Row="5" Grid.Column="0" Text="GitHub Repo" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <Button Grid.Row="5" Grid.Column="1" Classes="zed-link-btn" Content="{Binding AppGitHubRepo}"
+                          Command="{Binding OpenExternalUrlCommand}" CommandParameter="{Binding AppGitHubRepo}" />
+
+                  <TextBlock Grid.Row="6" Grid.Column="0" Text="License" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding AppLicense}" FontSize="12" Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+
+                  <TextBlock Grid.Row="7" Grid.Column="0" Text="Built With" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding AppBuiltWith}" FontSize="12" Foreground="{DynamicResource ZedTextPrimaryBrush}" />
+
+                  <TextBlock Grid.Row="8" Grid.Column="0" Text="App Folder" FontSize="12" Foreground="{DynamicResource ZedTextMutedBrush}" />
+                  <Button Grid.Row="8" Grid.Column="1" Classes="zed-link-btn" Content="{Binding AppFolder}"
+                          Foreground="{DynamicResource ZedSuccessBrush}"
+                          Command="{Binding OpenAppFolderCommand}" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <!-- Footer Modal About -->
+            <Border Grid.Row="2"
+                    BorderBrush="{DynamicResource ZedBorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="20,12">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                  <Button Classes="zed-modal-btn"
+                          Content="Open GitHub"
+                          Command="{Binding OpenExternalUrlCommand}"
+                          CommandParameter="{Binding AppGitHubRepo}" />
+                  <Button Classes="zed-modal-btn"
+                          Content="Contact Telegram"
+                          Command="{Binding OpenExternalUrlCommand}"
+                          CommandParameter="{Binding AppTelegram}" />
+                </StackPanel>
+                <Button Grid.Column="2"
+                        Classes="zed-primary-modal-btn"
+                        Content="Close"
+                        Command="{Binding CloseAboutModalCommand}" />
+              </Grid>
+            </Border>
+          </Grid>
+        </Border>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

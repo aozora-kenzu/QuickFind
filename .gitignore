@@ -1,0 +1,17 @@
+# Artefak hasil kompilasi .NET dan paket NuGet
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+*.pdb
+
+# Output executable portable dan cache data runtime
+dist/
+data/
+*.qfcache
+
+# Folder IDE lokal
+.vs/
+.vscode/
+.idea/

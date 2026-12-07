@@ -1,0 +1,20 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QuickFind.App.App"
+             RequestedThemeVariant="Dark">
+  <!-- Memuat tema Fluent, DataGrid, palet Zed, ikon, dan gaya kustom -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Styles/ThemeResources.axaml" />
+        <ResourceInclude Source="/Assets/Icons/UiIcons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <StyleInclude Source="/Styles/ZedStyles.axaml" />
+  </Application.Styles>
+</Application>

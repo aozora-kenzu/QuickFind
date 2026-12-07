@@ -1,0 +1,744 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Gaya utama bergaya zed.dev dengan font Ioskeley Mono dan animasi garis hover memanjang -->
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="Background" Value="{DynamicResource ZedCanvasBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+  </Style>
+
+  <Style Selector="TextBox">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="Background" Value="{DynamicResource ZedInputBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CaretBrush" Value="{DynamicResource ZedAccentBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource ZedAccentSoftBrush}" />
+  </Style>
+
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedAccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <!-- Kontainer bar pencarian dengan satu bingkai fokus terpadu -->
+  <Style Selector="Border.zed-search-container">
+    <Setter Property="Background" Value="{DynamicResource ZedInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.zed-search-container:focus-within">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedAccentBrush}" />
+  </Style>
+
+  <!-- Input teks pencarian tanpa garis tepi internal agar berjarak rapi dari ikon -->
+  <Style Selector="TextBox.zed-search-input">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="TextBox.zed-search-input:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="TextBox.zed-search-input:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Background" Value="{DynamicResource ZedInputBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="8,3" />
+  </Style>
+
+  <!-- Gaya Tooltip minimalis ala Zed -->
+  <Style Selector="ToolTip">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Background" Value="{DynamicResource ZedElevatedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,4" />
+  </Style>
+
+  <!-- Tombol ikon dengan efek hover garis memanjang dan animasi tekan hidup -->
+  <Style Selector="Button.zed-icon-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border x:Name="PART_Bg"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="4,0,4,1"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedAccentBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.zed-icon-btn:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.zed-icon-btn:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="Button.zed-icon-btn:pressed">
+    <Setter Property="Background" Value="{DynamicResource ZedPressedBrush}" />
+    <Setter Property="RenderTransform" Value="scale(0.93)" />
+  </Style>
+  <Style Selector="Button.zed-icon-btn:disabled">
+    <Setter Property="Opacity" Value="0.35" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+
+  <!-- Tombol ikon destruktif (Delete) dengan garis aksen merah -->
+  <Style Selector="Button.zed-danger-icon-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="4,0,4,1"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedDangerBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.zed-danger-icon-btn:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedDangerSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedDangerBrush}" />
+  </Style>
+  <Style Selector="Button.zed-danger-icon-btn:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="Button.zed-danger-icon-btn:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.93)" />
+  </Style>
+  <Style Selector="Button.zed-danger-icon-btn:disabled">
+    <Setter Property="Opacity" Value="0.35" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+
+  <!-- Tombol kontrol jendela frameless (Minimize, Maximize, Close) -->
+  <Style Selector="Button.zed-window-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="6,0,6,1"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedAccentBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.zed-window-btn:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.zed-window-btn:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="Button.zed-window-btn:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.93)" />
+  </Style>
+
+  <Style Selector="Button.zed-window-close:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedDangerSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedDangerBrush}" />
+  </Style>
+  <Style Selector="Button.zed-window-close:pointerover /template/ Border#PART_Underline">
+    <Setter Property="Background" Value="{DynamicResource ZedDangerBrush}" />
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+
+  <!-- Tombol Toggle Ikon (Case, Regex, Full Path, Preview) -->
+  <Style Selector="ToggleButton.zed-toggle-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="4,0,4,1"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedAccentBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.zed-toggle-btn:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.zed-toggle-btn:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="ToggleButton.zed-toggle-btn:checked">
+    <Setter Property="Background" Value="{DynamicResource ZedAccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedAccentBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.zed-toggle-btn:checked /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="ToggleButton.zed-toggle-btn:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.93)" />
+  </Style>
+
+  <!-- Chip Filter Kategori dengan efek garis bawah memanjang -->
+  <Style Selector="RadioButton.zed-chip-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextSecondaryBrush}" />
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Padding" Value="10,5,10,7" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="6,0,6,1"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedAccentBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.zed-chip-btn:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+  </Style>
+  <Style Selector="RadioButton.zed-chip-btn:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="RadioButton.zed-chip-btn:checked">
+    <Setter Property="Background" Value="{DynamicResource ZedAccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedAccentBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="RadioButton.zed-chip-btn:checked /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="RadioButton.zed-chip-btn:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.95)" />
+  </Style>
+
+  <!-- Tombol aksi modal (Cancel / Confirm) dengan garis hover memanjang -->
+  <Style Selector="Button.zed-modal-btn">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Padding" Value="14,7,14,9" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="{DynamicResource ZedElevatedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="6,0,6,2"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedAccentBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.zed-modal-btn:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedHoverBrush}" />
+  </Style>
+  <Style Selector="Button.zed-modal-btn:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="Button.zed-modal-btn:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.95)" />
+  </Style>
+
+  <!-- Tombol modal utama (aksen biru terang ala zed.dev) -->
+  <Style Selector="Button.zed-primary-modal-btn">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="16,7,16,9" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="{DynamicResource ZedAccentBrush}" />
+    <Setter Property="Foreground" Value="#141820" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="6,0,6,2"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="#FFFFFF"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.zed-primary-modal-btn:pointerover">
+    <Setter Property="Opacity" Value="0.92" />
+  </Style>
+  <Style Selector="Button.zed-primary-modal-btn:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="Button.zed-primary-modal-btn:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.95)" />
+  </Style>
+
+  <!-- Tombol tautan teks bergaris bawah untuk metadata About -->
+  <Style Selector="Button.zed-link-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedAccentBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <TextBlock Text="{TemplateBinding Content}"
+                   Foreground="{TemplateBinding Foreground}"
+                   FontFamily="{TemplateBinding FontFamily}"
+                   FontSize="{TemplateBinding FontSize}"
+                   TextDecorations="Underline"
+                   TextTrimming="CharacterEllipsis" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.zed-link-btn:pointerover">
+    <Setter Property="Opacity" Value="0.8" />
+  </Style>
+
+  <Style Selector="Button.zed-modal-danger">
+    <Setter Property="Background" Value="{DynamicResource ZedDangerSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedDangerBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedDangerBrush}" />
+  </Style>
+  <Style Selector="Button.zed-modal-danger:pointerover /template/ Border#PART_Underline">
+    <Setter Property="Background" Value="{DynamicResource ZedDangerBrush}" />
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+
+  <!-- Gaya ContextMenu dan MenuItem dengan efek garis hover memanjang -->
+  <Style Selector="ContextMenu">
+    <Setter Property="Background" Value="{DynamicResource ZedElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="4" />
+  </Style>
+
+  <Style Selector="MenuItem">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="10,7,12,8" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border x:Name="PART_RootBorder"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <Grid ColumnDefinitions="20,*,Auto">
+              <ContentPresenter x:Name="PART_IconPresenter"
+                                Grid.Column="0"
+                                Content="{TemplateBinding Icon}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Margin="0,0,8,0" />
+              <ContentPresenter x:Name="PART_HeaderPresenter"
+                                Grid.Column="1"
+                                Content="{TemplateBinding Header}"
+                                ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                VerticalAlignment="Center"
+                                Margin="4,0,16,0" />
+              <TextBlock x:Name="PART_InputGestureText"
+                         Grid.Column="2"
+                         Text="{TemplateBinding InputGesture}"
+                         Foreground="{DynamicResource ZedTextMutedBrush}"
+                         FontSize="11"
+                         VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="8,0,8,1"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedAccentBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="MenuItem:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedHoverBrush}" />
+  </Style>
+  <Style Selector="MenuItem:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="MenuItem.danger-item">
+    <Setter Property="Foreground" Value="{DynamicResource ZedDangerBrush}" />
+  </Style>
+  <Style Selector="MenuItem.danger-item:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedDangerSoftBrush}" />
+  </Style>
+  <Style Selector="MenuItem.danger-item:pointerover /template/ Border#PART_Underline">
+    <Setter Property="Background" Value="{DynamicResource ZedDangerBrush}" />
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+
+  <!-- Tombol contoh query pada tampilan awal kosong -->
+  <Style Selector="Button.zed-hint-chip">
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Background" Value="{DynamicResource ZedSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="10,5,10,7" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.14" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.14" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Border>
+          <Border x:Name="PART_Underline"
+                  Height="2"
+                  Margin="6,0,6,2"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="1"
+                  Background="{DynamicResource ZedAccentBrush}"
+                  RenderTransformOrigin="50%,50%"
+                  RenderTransform="scaleX(0)"
+                  IsHitTestVisible="False">
+            <Border.Transitions>
+              <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.zed-hint-chip:pointerover">
+    <Setter Property="Background" Value="{DynamicResource ZedHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedAccentBrush}" />
+  </Style>
+  <Style Selector="Button.zed-hint-chip:pointerover /template/ Border#PART_Underline">
+    <Setter Property="RenderTransform" Value="scaleX(1)" />
+  </Style>
+  <Style Selector="Button.zed-hint-chip:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.95)" />
+  </Style>
+
+  <!-- Gaya DataGrid minimalis ala editor kode -->
+  <Style Selector="DataGrid">
+    <Setter Property="Background" Value="{DynamicResource ZedCanvasBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="RowBackground" Value="Transparent" />
+    <Setter Property="HeadersVisibility" Value="Column" />
+    <Setter Property="GridLinesVisibility" Value="Horizontal" />
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource ZedBorderBrush}" />
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource ZedSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZedTextSecondaryBrush}" />
+    <Setter Property="FontFamily" Value="avares://QuickFind.App/Assets/Fonts#Ioskeley Mono" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="14,8,10,8" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZedBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+
+  <Style Selector="DataGridCell">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="DataGridRow">
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.10" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{DynamicResource ZedHoverBrush}" />
+  </Style>
+  <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{DynamicResource ZedSelectedBrush}" />
+  </Style>
+</Styles>

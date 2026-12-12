@@ -1,14 +1,34 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="QuickFind Icon" width="96" height="96" />
+<img src="docs/icon.png" alt="QuickFind Logo" width="96" height="96" />
 
-# QuickFind
+<h1>QuickFind (v1.0.0)</h1>
 
-**Instant, Lightweight, Portable File & Folder Search for Windows**
+<p><strong>Instant, Lightweight, Portable File &amp; Folder Search for Windows</strong><br />
+Built with <strong>.NET 10</strong> + <strong>Avalonia UI 11.3</strong> &middot; Zero Edge / WebView2 Overhead &middot; Styled with Zed.dev Frameless UI &amp; Ioskeley Mono</p>
 
-[![Release](https://badges.botsec.dev/github/v/release/aozora-kenzu/QuickFind?logo=github&logoColor=white)](https://github.com/aozora-kenzu/QuickFind/releases) [![Last commit](https://badges.botsec.dev/github/last-commit/aozora-kenzu/QuickFind?logo=github&logoColor=white)](https://github.com/aozora-kenzu/QuickFind/commits/main)
-[![License](https://badges.botsec.dev/github/license/aozora-kenzu/QuickFind?logo=github&logoColor=white)](LICENSE) [![Total downloads](https://badges.botsec.dev/github/downloads/aozora-kenzu/QuickFind/total?logo=github&logoColor=white)](https://github.com/aozora-kenzu/QuickFind/releases) ![Windows 10/11](https://badges.botsec.dev/badge/Windows-10%2F11-0078D4) ![.NET 10](https://badges.botsec.dev/badge/.NET-10-512BD4?logo=dotnet&logoColor=white) ![Avalonia 11.3](https://badges.botsec.dev/badge/Avalonia-11.3-3fb950?logo=avaloniaui&logoColor=white)
-[![Telegram](https://badges.botsec.dev/badge/Telegram-2CA5E0?logo=telegram&logoColor=white)](https://t.me/AozoraKZ) [![Email](https://badges.botsec.dev/badge/Email-D14836?logo=gmail&logoColor=white)](mailto:aozora@botsec.dev) [![Website](https://badges.botsec.dev/badge/Website-58a6ff?logo=googlechrome&logoColor=white)](https://botsec.dev)
+<p>
+  <a href="https://github.com/aozora-kenzu/QuickFind/releases"><img src="https://badges.botsec.dev/github/v/release/aozora-kenzu/QuickFind?logo=github&amp;logoColor=white" alt="Release" /></a>
+  <a href="https://github.com/aozora-kenzu/QuickFind/commits/main"><img src="https://badges.botsec.dev/github/last-commit/aozora-kenzu/QuickFind?logo=github&amp;logoColor=white" alt="Last commit" /></a>
+</p>
+
+<p>
+  <a href="LICENSE"><img src="https://badges.botsec.dev/github/license/aozora-kenzu/QuickFind?logo=github&amp;logoColor=white" alt="License" /></a>
+  <a href="https://github.com/aozora-kenzu/QuickFind/releases"><img src="https://badges.botsec.dev/github/downloads/aozora-kenzu/QuickFind/total?logo=github&amp;logoColor=white" alt="Total downloads" /></a>
+  <img src="https://badges.botsec.dev/badge/Windows-10%2F11-0078D4" alt="Windows 10/11" />
+  <img src="https://badges.botsec.dev/badge/.NET-10-512BD4?logo=dotnet&amp;logoColor=white" alt=".NET 10" />
+  <img src="https://badges.botsec.dev/badge/Avalonia-11.3-3fb950?logo=avaloniaui&amp;logoColor=white" alt="Avalonia 11.3" />
+</p>
+
+<p>
+  <a href="https://t.me/AozoraKZ"><img src="https://badges.botsec.dev/badge/Telegram-2CA5E0?logo=telegram&amp;logoColor=white" alt="Telegram" /></a>
+  <a href="mailto:aozora@botsec.dev"><img src="https://badges.botsec.dev/badge/Email-D14836?logo=gmail&amp;logoColor=white" alt="Email" /></a>
+  <a href="https://botsec.dev"><img src="https://badges.botsec.dev/badge/Website-58a6ff?logo=googlechrome&amp;logoColor=white" alt="Website" /></a>
+</p>
+
+<br />
+
+<img src="docs/screenshots/main-idle.png" alt="QuickFind Main Workspace" width="900" />
 
 </div>
 
@@ -35,7 +55,7 @@ Styled after **zed.dev** with a frameless custom header, `Ioskeley Mono` typogra
 
 ---
 
-## Key Features
+## Highlights
 
 - **Hybrid Indexing Engine**:
   - **NTFS MFT Turbo Mode** *(when run as Administrator)*: Reads the NTFS Master File Table directly via Win32 `FSCTL_ENUM_USN_DATA` for ultra-fast indexing.
@@ -84,21 +104,36 @@ Styled after **zed.dev** with a frameless custom header, `Ioskeley Mono` typogra
 
 ---
 
-## Portable Usage & Auto-Update
+## Portable Setup & Directory Layout
 
 1. Download the latest `QuickFind.exe` from [GitHub Releases](https://github.com/aozora-kenzu/QuickFind/releases/latest).
 2. Place `QuickFind.exe` in any folder (settings and index cache are stored portably in `<AppFolder>\data\`, with automatic fallback to `%LocalAppData%\QuickFind` if the folder is read-only).
 3. To check for updates, click the **About (`i`)** button in the top-right header (or press `F1`) and click **Check App Update**. When a new release is available, click **Update & Restart** to download, replace the portable `.exe`, and relaunch automatically.
 
+```text
+QuickFind/
+├── QuickFind.exe                # Self-contained .NET 10 single-file executable
+└── data/                        # Portable settings & index cache (next to the .exe)
+```
+
 ---
 
-## Building from Source
+## Build, Test & Publish from Source
 
 ### Prerequisites
+
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - Windows 10 / 11 (x64)
 
-### Build, Test & Publish Portable `.exe`
+### Quick Build (`publish.ps1`)
+
+Publishes the self-contained single-file portable executable to `dist\QuickFind.exe`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\publish.ps1
+```
+
+### Manual Commands
 
 ```powershell
 # Clone the repository
@@ -113,15 +148,36 @@ dotnet test QuickFind.sln -c Release --verbosity normal
 powershell -ExecutionPolicy Bypass -File .\publish.ps1
 ```
 
+> No CI workflow (`.github/workflows/`) exists in this repository yet — builds and releases are done from a PC for now.
+
 ---
 
-## Author & Contact
+## Solution Architecture
 
-- **Developer**: AKZ Team
-- **Email**: [aozora@botsec.dev](mailto:aozora@botsec.dev)
-- **Website**: [https://botsec.dev](https://botsec.dev)
-- **Telegram**: [https://t.me/AozoraKZ](https://t.me/AozoraKZ)
-- **Repository**: [https://github.com/aozora-kenzu/QuickFind](https://github.com/aozora-kenzu/QuickFind)
+```text
+QuickFind/
+├── QuickFind.sln                # Visual Studio / dotnet solution
+├── publish.ps1                  # One-click Release publish to dist\QuickFind.exe
+├── docs/
+│   ├── icon.png                 # App icon
+│   └── screenshots/             # Application workspace screenshots for documentation
+├── src/
+│   ├── QuickFind.App/           # Avalonia UI 11 desktop app (frameless zed.dev UI, Ioskeley Mono)
+│   └── QuickFind.Core/          # Hybrid indexing engine (NTFS MFT + parallel scan, .qfcache)
+└── tests/
+    └── QuickFind.Core.Tests/    # Offline xUnit verification suite
+```
+
+---
+
+## Support & Links
+
+- **Developer:** AKZ Team (`aozora@botsec.dev`)
+- **Website:** [https://botsec.dev](https://botsec.dev)
+- **Telegram:** [@AozoraKZ](https://t.me/AozoraKZ)
+- **Repository:** [aozora-kenzu/QuickFind](https://github.com/aozora-kenzu/QuickFind)
+
+---
 
 ## License
 

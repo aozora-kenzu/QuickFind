@@ -6,12 +6,9 @@
 
 **Instant, Lightweight, Portable File & Folder Search for Windows**
 
-[![Version](https://img.shields.io/badge/version-v1.0.0-5B9CF6?style=flat-square)](https://github.com/aozora-kenzu/QuickFind/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64)-0078D4?style=flat-square&logo=windows)](https://github.com/aozora-kenzu/QuickFind)
-[![Framework](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
-[![UI](https://img.shields.io/badge/Avalonia%20UI-11.3-8B44AC?style=flat-square)](https://avaloniaui.net/)
-[![Portable](https://img.shields.io/badge/build-Portable%20Single--File%20.exe-74C991?style=flat-square)](https://github.com/aozora-kenzu/QuickFind/releases/latest)
-[![License](https://img.shields.io/badge/license-MIT-E5C07B?style=flat-square)](LICENSE)
+[![Release](https://badges.botsec.dev/github/v/release/aozora-kenzu/QuickFind?logo=github&logoColor=white)](https://github.com/aozora-kenzu/QuickFind/releases) [![Last commit](https://badges.botsec.dev/github/last-commit/aozora-kenzu/QuickFind?logo=github&logoColor=white)](https://github.com/aozora-kenzu/QuickFind/commits/main)
+[![License](https://badges.botsec.dev/github/license/aozora-kenzu/QuickFind?logo=github&logoColor=white)](LICENSE) [![Total downloads](https://badges.botsec.dev/github/downloads/aozora-kenzu/QuickFind/total?logo=github&logoColor=white)](https://github.com/aozora-kenzu/QuickFind/releases) ![Windows 10/11](https://badges.botsec.dev/badge/Windows-10%2F11-0078D4) ![.NET 10](https://badges.botsec.dev/badge/.NET-10-512BD4?logo=dotnet&logoColor=white) ![Avalonia 11.3](https://badges.botsec.dev/badge/Avalonia-11.3-3fb950?logo=avaloniaui&logoColor=white)
+[![Telegram](https://badges.botsec.dev/badge/Telegram-2CA5E0?logo=telegram&logoColor=white)](https://t.me/AozoraKZ) [![Email](https://badges.botsec.dev/badge/Email-D14836?logo=gmail&logoColor=white)](mailto:aozora@botsec.dev) [![Website](https://badges.botsec.dev/badge/Website-58a6ff?logo=googlechrome&logoColor=white)](https://botsec.dev)
 
 </div>
 

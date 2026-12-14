@@ -4,7 +4,7 @@ using Xunit;
 namespace QuickFind.Core.Tests;
 
 /// <summary>
-/// Pengujian unit untuk parsing rilis GitHub dan perbandingan versi semantik GitHubUpdateService.
+/// Pengujian unit untuk parsing rilis GitHub, checksum SHA-256, dan perbandingan versi semantik GitHubUpdateService.
 /// </summary>
 public sealed class GitHubUpdateServiceTests
 {
@@ -21,20 +21,20 @@ public sealed class GitHubUpdateServiceTests
     }
 
     [Fact]
-    public void ParseReleaseJson_ExtractsExeAssetAndDetectsUpdate()
+    public void ParseReleaseJson_ExtractsExeAssetAndPairedSha256()
     {
         const string sampleJson = """
         {
           "tag_name": "v1.2.0",
-          "html_url": "https://github.com/aozora-kenzu/QuickFind/releases/tag/v1.2.0",
+          "html_url": "https://example.invalid/releases/tag/v1.2.0",
           "assets": [
             {
-              "name": "checksums.txt",
-              "browser_download_url": "https://github.com/aozora-kenzu/QuickFind/releases/download/v1.2.0/checksums.txt"
+              "name": "QuickFind.exe.sha256",
+              "browser_download_url": "https://example.invalid/releases/download/v1.2.0/QuickFind.exe.sha256"
             },
             {
               "name": "QuickFind.exe",
-              "browser_download_url": "https://github.com/aozora-kenzu/QuickFind/releases/download/v1.2.0/QuickFind.exe"
+              "browser_download_url": "https://example.invalid/releases/download/v1.2.0/QuickFind.exe"
             }
           ]
         }
@@ -46,7 +46,8 @@ public sealed class GitHubUpdateServiceTests
         Assert.True(result.UpdateAvailable);
         Assert.Equal("v1.2.0", result.LatestVersion);
         Assert.Equal("QuickFind.exe", result.AssetName);
-        Assert.Equal("https://github.com/aozora-kenzu/QuickFind/releases/download/v1.2.0/QuickFind.exe", result.DownloadUrl);
+        Assert.Equal("https://example.invalid/releases/download/v1.2.0/QuickFind.exe", result.DownloadUrl);
+        Assert.Equal("https://example.invalid/releases/download/v1.2.0/QuickFind.exe.sha256", result.ChecksumUrl);
     }
 
     [Fact]
@@ -55,7 +56,7 @@ public sealed class GitHubUpdateServiceTests
         const string sampleJson = """
         {
           "tag_name": "v1.0.0",
-          "html_url": "https://github.com/aozora-kenzu/QuickFind/releases/tag/v1.0.0",
+          "html_url": "https://example.invalid/releases/tag/v1.0.0",
           "assets": []
         }
         """;
@@ -65,5 +66,14 @@ public sealed class GitHubUpdateServiceTests
         Assert.True(result.Success);
         Assert.False(result.UpdateAvailable);
         Assert.Contains("up to date", result.StatusMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ParseExpectedSha256_ValidatesHexFormat()
+    {
+        string validHash = new string('a', 64);
+        Assert.Equal(validHash, GitHubUpdateService.ParseExpectedSha256($"{validHash}  QuickFind.exe\r\n"));
+        Assert.Null(GitHubUpdateService.ParseExpectedSha256("not-a-valid-hash  QuickFind.exe"));
+        Assert.Null(GitHubUpdateService.ParseExpectedSha256(string.Empty));
     }
 }

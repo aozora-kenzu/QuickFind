@@ -1,20 +1,27 @@
+using System.Collections.Specialized;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Platform;
 using QuickFind.App.ViewModels;
 using QuickFind.Core.Models;
 
 namespace QuickFind.App.Views;
 
 /// <summary>
-/// Code-behind MainWindow untuk kontrol frameless header, shortcut keyboard, tata letak jendela, dan clipboard.
+/// Code-behind MainWindow untuk kontrol frameless header, shortcut keyboard,
+/// pemulihan geometri jendela terhadap monitor aktif, dan clipboard.
 /// </summary>
 public partial class MainWindow : Window
 {
     private double _savedPreviewWidth = 350;
+    private double _savedLogsHeight = 170;
     private double _normalWidth = 1220;
     private double _normalHeight = 760;
+    private PixelPoint? _normalPosition;
+    private bool _restoreMaximizedOnOpen;
     private bool _wasMaximizedBeforeMinimize;
     private MainWindowViewModel? _hookedVm;
 
@@ -24,6 +31,7 @@ public partial class MainWindow : Window
 
         Opened += MainWindow_OnOpened;
         Closing += MainWindow_OnClosing;
+        PositionChanged += MainWindow_OnPositionChanged;
         TitleBarDragArea.PointerPressed += TitleBarDragArea_OnPointerPressed;
         MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
         MaximizeButton.Click += (_, _) => ToggleMaximize();
@@ -37,6 +45,7 @@ public partial class MainWindow : Window
         if (_hookedVm != null)
         {
             _hookedVm.PropertyChanged -= ViewModel_OnPropertyChanged;
+            _hookedVm.Logs.CollectionChanged -= Logs_OnCollectionChanged;
             _hookedVm = null;
         }
 
@@ -44,22 +53,65 @@ public partial class MainWindow : Window
         {
             _hookedVm = vm;
             vm.PropertyChanged += ViewModel_OnPropertyChanged;
+            vm.Logs.CollectionChanged += Logs_OnCollectionChanged;
 
-            // Pulihkan ukuran jendela, status maximize, dan lebar panel preview sebelum jendela tampil
-            AppSettings saved = vm.GetSavedSettings();
-            _normalWidth = Math.Max(MinWidth, saved.WindowWidth);
-            _normalHeight = Math.Max(MinHeight, saved.WindowHeight);
+            // Pulihkan ukuran, posisi tervalidasi monitor aktif, status maximize, dan tata letak panel
+            WindowStateData saved = vm.GetSavedWindowState();
+            _normalWidth = Math.Clamp(saved.Width, MinWidth, 3840);
+            _normalHeight = Math.Clamp(saved.Height, MinHeight, 2160);
             _savedPreviewWidth = Math.Clamp(saved.PreviewWidth, 240, 640);
+            _savedLogsHeight = Math.Clamp(saved.LogsHeight, 110, 360);
 
             Width = _normalWidth;
             Height = _normalHeight;
+            LogsDrawerBorder.Height = _savedLogsHeight;
             ApplyPreviewColumnState(vm.IsPreviewVisible);
+
+            if (saved.X.HasValue && saved.Y.HasValue && IsPositionOnAnyScreen(saved.X.Value, saved.Y.Value))
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Position = new PixelPoint(saved.X.Value, saved.Y.Value);
+                _normalPosition = Position;
+            }
+            else
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
 
             if (saved.IsMaximized)
             {
+                _restoreMaximizedOnOpen = true;
                 WindowState = WindowState.Maximized;
                 OnWindowStateChanged(WindowState.Maximized);
             }
+        }
+    }
+
+    private bool IsPositionOnAnyScreen(int x, int y)
+    {
+        try
+        {
+            IReadOnlyList<Screen>? screens = Screens?.All;
+            if (screens is null || screens.Count == 0)
+            {
+                return x > -2000 && y > -2000;
+            }
+
+            // Pastikan minimal sudut kiri-atas jendela berada di area kerja monitor aktif
+            var anchor = new PixelPoint(x + 80, y + 40);
+            for (int i = 0; i < screens.Count; i++)
+            {
+                if (screens[i].WorkingArea.Contains(anchor))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch
+        {
+            return x > -2000 && y > -2000;
         }
     }
 
@@ -87,13 +139,27 @@ public partial class MainWindow : Window
         }
     }
 
+    private void MainWindow_OnPositionChanged(object? sender, PixelPointEventArgs e)
+    {
+        if (WindowState == WindowState.Normal)
+        {
+            _normalPosition = e.Point;
+        }
+    }
+
     private async void MainWindow_OnOpened(object? sender, EventArgs e)
     {
+        if (_restoreMaximizedOnOpen && WindowState != WindowState.Maximized)
+        {
+            WindowState = WindowState.Maximized;
+            OnWindowStateChanged(WindowState.Maximized);
+        }
+
         if (DataContext is MainWindowViewModel vm)
         {
             vm.CopyToClipboardHandler = async text =>
             {
-                var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+                IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
                 if (clipboard != null)
                 {
                     await clipboard.SetTextAsync(text);
@@ -101,6 +167,13 @@ public partial class MainWindow : Window
             };
             vm.CloseApplicationHandler = Close;
             vm.FocusSearchBoxHandler = () => SearchBox.Focus();
+            vm.ResetResultsScrollHandler = () =>
+            {
+                if (vm.Results.Count > 0)
+                {
+                    ResultsGrid.ScrollIntoView(vm.Results[0], null);
+                }
+            };
 
             ApplyPreviewColumnState(vm.IsPreviewVisible);
             SearchBox.Focus();
@@ -121,11 +194,31 @@ public partial class MainWindow : Window
                 }
             }
 
+            if (vm.IsLogsVisible && LogsDrawerBorder.Bounds.Height >= 110)
+            {
+                _savedLogsHeight = LogsDrawerBorder.Bounds.Height;
+            }
+
+            PixelPoint? posToSave = WindowState == WindowState.Normal
+                ? Position
+                : _normalPosition;
+
             vm.SaveWindowLayout(
                 WindowState == WindowState.Maximized,
-                _normalWidth,
-                _normalHeight,
-                _savedPreviewWidth);
+                WindowState == WindowState.Normal ? Width : _normalWidth,
+                WindowState == WindowState.Normal ? Height : _normalHeight,
+                posToSave?.X,
+                posToSave?.Y,
+                _savedPreviewWidth,
+                _savedLogsHeight);
+        }
+    }
+
+    private void Logs_OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Add && LogsDrawerBorder.IsVisible)
+        {
+            LogsScroller.ScrollToEnd();
         }
     }
 
@@ -250,7 +343,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Tangani shortcut saat modal About sedang terbuka
         if (vm.IsAboutModalOpen)
         {
             if (e.Key == Key.Escape)
@@ -262,7 +354,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Tangani shortcut saat modal pemilih folder sedang terbuka
         if (vm.IsFolderModalOpen)
         {
             if (e.Key == Key.Escape)
@@ -274,7 +365,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Tangani shortcut saat modal konfirmasi hapus sedang terbuka
         if (vm.IsDeleteModalOpen)
         {
             if (e.Key == Key.Escape)
@@ -302,6 +392,11 @@ public partial class MainWindow : Window
         else if (ctrl && e.Key == Key.P)
         {
             vm.TogglePreviewCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (ctrl && e.Key == Key.J)
+        {
+            vm.ToggleLogsCommand.Execute(null);
             e.Handled = true;
         }
         else if (e.Key == Key.F1)

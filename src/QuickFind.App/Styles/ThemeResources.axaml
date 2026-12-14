@@ -1,49 +1,38 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Palet warna terinspirasi dari zed.dev (Zed One Dark & Zed One Light) -->
-  <ResourceDictionary.ThemeDictionaries>
-    <ResourceDictionary x:Key="Dark">
-      <SolidColorBrush x:Key="ZedCanvasBrush">#1E2127</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedSurfaceBrush">#242830</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedElevatedBrush">#2C313C</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedInputBrush">#1A1D23</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedHoverBrush">#323846</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedPressedBrush">#3B4252</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedSelectedBrush">#2E3B52</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedBorderBrush">#313744</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedBorderStrongBrush">#444C5E</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedAccentBrush">#5B9CF6</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedAccentSoftBrush">#1E5B9CF6</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedTextPrimaryBrush">#DCE0E5</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedTextSecondaryBrush">#9AA2B2</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedTextMutedBrush">#7C8596</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedSuccessBrush">#74C991</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedWarningBrush">#E5C07B</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedDangerBrush">#E06C75</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedDangerSoftBrush">#28E06C75</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedBackdropBrush">#AA0F1115</SolidColorBrush>
-    </ResourceDictionary>
+  <!-- Palet ketat GitHub Dark sesuai standar AGENTS.md -->
+  <FontFamily x:Key="AppMonoFont">avares://QuickFind/Assets/Fonts#Ioskeley Mono</FontFamily>
 
-    <ResourceDictionary x:Key="Light">
-      <SolidColorBrush x:Key="ZedCanvasBrush">#FAFAFA</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedSurfaceBrush">#F2F3F5</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedElevatedBrush">#FFFFFF</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedInputBrush">#FFFFFF</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedHoverBrush">#E6E9EF</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedPressedBrush">#D8DDE6</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedSelectedBrush">#DFEBFF</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedBorderBrush">#DCDFE4</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedBorderStrongBrush">#C4C9D2</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedAccentBrush">#084CCF</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedAccentSoftBrush">#18084CCF</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedTextPrimaryBrush">#24292F</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedTextSecondaryBrush">#57606A</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedTextMutedBrush">#8C959F</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedSuccessBrush">#1A7F37</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedWarningBrush">#9A6700</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedDangerBrush">#CF222E</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedDangerSoftBrush">#1ECF222E</SolidColorBrush>
-      <SolidColorBrush x:Key="ZedBackdropBrush">#801B1F24</SolidColorBrush>
-    </ResourceDictionary>
-  </ResourceDictionary.ThemeDictionaries>
+  <!-- Latar belakang utama, panel, dan area gelap/log -->
+  <SolidColorBrush x:Key="ZedCanvasBrush">#0d1117</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedSurfaceBrush">#161b22</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedElevatedBrush">#161b22</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedInputBrush">#010409</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedLogBgBrush">#010409</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedHoverBrush">#21262d</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedPressedBrush">#30363d</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedSelectedBrush">#1f2f46</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedBackdropBrush">#B8010409</SolidColorBrush>
+
+  <!-- Garis batas -->
+  <SolidColorBrush x:Key="ZedBorderBrush">#30363d</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedBorderSubtleBrush">#21262d</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedBorderStrongBrush">#30363d</SolidColorBrush>
+
+  <!-- Teks -->
+  <SolidColorBrush x:Key="ZedTextPrimaryBrush">#e6edf3</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedTextSecondaryBrush">#8b949e</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedTextMutedBrush">#7d8590</SolidColorBrush>
+
+  <!-- Aksen GitHub Dark -->
+  <SolidColorBrush x:Key="ZedAccentBrush">#58a6ff</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedAccentPrimaryBrush">#2f81f7</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedAccentSoftBrush">#2458a6ff</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedSuccessBrush">#3fb950</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedSuccessSoftBrush">#243fb950</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedWarningBrush">#d29922</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedYellowBrush">#e3b341</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedPurpleBrush">#bc8cff</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedDangerBrush">#f85149</SolidColorBrush>
+  <SolidColorBrush x:Key="ZedDangerSoftBrush">#24f85149</SolidColorBrush>
 </ResourceDictionary>

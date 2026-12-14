@@ -1,5 +1,4 @@
 using System.Globalization;
-using Avalonia;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
@@ -39,28 +38,26 @@ public sealed class EnumMatchConverter : IValueConverter
 }
 
 /// <summary>
-/// Konverter ToastSeverity ke warna solid aksen tema Zed yang sesuai.
+/// Konverter ToastSeverity ke warna solid aksen GitHub Dark yang di-cache.
 /// </summary>
 public sealed class ToastSeverityToBrushConverter : IValueConverter
 {
     public static readonly ToastSeverityToBrushConverter Instance = new();
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    private static readonly SolidColorBrush InfoBrush = new(Color.Parse("#58a6ff"));
+    private static readonly SolidColorBrush SuccessBrush = new(Color.Parse("#3fb950"));
+    private static readonly SolidColorBrush WarningBrush = new(Color.Parse("#d29922"));
+    private static readonly SolidColorBrush ErrorBrush = new(Color.Parse("#f85149"));
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        string key = value switch
+        return value switch
         {
-            ToastSeverity.Success => "ZedSuccessBrush",
-            ToastSeverity.Warning => "ZedWarningBrush",
-            ToastSeverity.Error => "ZedDangerBrush",
-            _ => "ZedAccentBrush"
+            ToastSeverity.Success => SuccessBrush,
+            ToastSeverity.Warning => WarningBrush,
+            ToastSeverity.Error => ErrorBrush,
+            _ => InfoBrush
         };
-
-        if (Application.Current?.TryGetResource(key, Application.Current.ActualThemeVariant, out object? res) == true)
-        {
-            return res;
-        }
-
-        return Brushes.CornflowerBlue;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -68,28 +65,48 @@ public sealed class ToastSeverityToBrushConverter : IValueConverter
 }
 
 /// <summary>
-/// Konverter ToastSeverity ke ikon vektor yang sesuai.
+/// Konverter ToastSeverity ke nama ikon Hugeicons yang sesuai.
 /// </summary>
-public sealed class ToastSeverityToIconConverter : IValueConverter
+public sealed class ToastSeverityToIconNameConverter : IValueConverter
 {
-    public static readonly ToastSeverityToIconConverter Instance = new();
+    public static readonly ToastSeverityToIconNameConverter Instance = new();
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        string key = value switch
+        return value switch
         {
-            ToastSeverity.Success => "IconCheckCircle",
-            ToastSeverity.Warning => "IconAlertTriangle",
-            ToastSeverity.Error => "IconXCircle",
-            _ => "IconInfoCircle"
+            ToastSeverity.Success => "check-circle",
+            ToastSeverity.Warning => "alert-triangle",
+            ToastSeverity.Error => "x-circle",
+            _ => "info-circle"
         };
+    }
 
-        if (Application.Current?.TryGetResource(key, Application.Current.ActualThemeVariant, out object? res) == true)
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => BindingOperations.DoNothing;
+}
+
+/// <summary>
+/// Konverter level log ke warna aksen GitHub Dark yang di-cache.
+/// </summary>
+public sealed class LogLevelToBrushConverter : IValueConverter
+{
+    public static readonly LogLevelToBrushConverter Instance = new();
+
+    private static readonly SolidColorBrush OkBrush = new(Color.Parse("#3fb950"));
+    private static readonly SolidColorBrush WarnBrush = new(Color.Parse("#e3b341"));
+    private static readonly SolidColorBrush ErrorBrush = new(Color.Parse("#f85149"));
+    private static readonly SolidColorBrush InfoBrush = new(Color.Parse("#58a6ff"));
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        return (value as string)?.ToUpperInvariant() switch
         {
-            return res;
-        }
-
-        return null;
+            "OK" => OkBrush,
+            "WARN" => WarnBrush,
+            "ERROR" => ErrorBrush,
+            _ => InfoBrush
+        };
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

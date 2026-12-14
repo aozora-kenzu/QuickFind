@@ -1,9 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Reflection;
-using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,7 +19,7 @@ namespace QuickFind.App.ViewModels;
 public sealed record FolderNodeItem(string Name, string FullPath);
 
 /// <summary>
-/// ViewModel utama QuickFind yang mengatur pencarian ter-debounce, preview, tema, toast, dan aksi berkas.
+/// ViewModel utama QuickFind yang mengatur pencarian ter-debounce, preview, live logs, toast, dan aksi berkas.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
@@ -31,20 +29,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly FilePreviewService _previewService = new();
     private readonly FileIconService _iconService = new();
     private readonly GitHubUpdateService _updateService = new();
+    private readonly AppLogService _logService = new();
     private readonly AppSettings _settings;
+    private WindowStateData _windowState;
 
     private CancellationTokenSource? _searchDebounceCts;
     private CancellationTokenSource? _previewCts;
+    private string? _lastSearchSignature;
+    private string? _lastPreviewItemPath;
     private bool _disposed;
 
     public MainWindowViewModel()
     {
         _settings = SettingsStore.Load();
-        _currentThemeMode = _settings.Theme;
-        _isPreviewVisible = _settings.IsPreviewVisible;
+        _windowState = SettingsStore.LoadWindowState();
+        _isPreviewVisible = _windowState.IsPreviewVisible;
+        _isLogsVisible = _windowState.IsLogsVisible;
         IsAdmin = _indexService.IsAdministrator;
         IndexModeBadge = IsAdmin ? "NTFS MFT" : "Standard";
-        AppLogoImage = _iconService.LoadSvgByName("zed");
 
         IReadOnlyList<string> drives = HybridIndexService.GetAvailableDrives();
         AvailableDrives = new ObservableCollection<string>(new[] { "All Drives" }.Concat(drives));
@@ -54,21 +56,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Version? asmVer = Assembly.GetEntryAssembly()?.GetName().Version;
         AppVersion = asmVer != null
             ? $"v{asmVer.Major}.{asmVer.Minor}.{Math.Max(0, asmVer.Build)}"
-            : "v1.0.0";
-        _updateStatusText = $"QuickFind {AppVersion} · Click to check GitHub releases";
+            : "v1.0.1";
+        _updateStatusText = $"QuickFind {AppVersion} | Click to check GitHub releases";
 
         _indexService.StatusChanged += OnIndexStatusChanged;
-        ApplyThemeVariant(_currentThemeMode);
+        _indexService.LogEmitted += OnIndexLogEmitted;
+        _logService.EntryAdded += OnLogEntryAdded;
+
+        _logService.Info("App", $"QuickFind {AppVersion} initialized (Portable data: {SettingsStore.ResolveDataDirectory()})");
     }
 
     public Func<string, Task>? CopyToClipboardHandler { get; set; }
     public Action? CloseApplicationHandler { get; set; }
     public Action? FocusSearchBoxHandler { get; set; }
-
-    public IImage? AppLogoImage { get; }
+    public Action? ResetResultsScrollHandler { get; set; }
 
     public ObservableCollection<FileItemViewModel> Results { get; } = [];
     public ObservableCollection<ToastMessage> Toasts { get; } = [];
+    public ObservableCollection<AppLogEntry> Logs { get; } = [];
     public ObservableCollection<string> AvailableDrives { get; }
     public ObservableCollection<string> BrowserDrives { get; }
     public ObservableCollection<FolderNodeItem> FolderBrowserSubfolders { get; } = [];
@@ -93,6 +98,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSearchText))]
+    [NotifyPropertyChangedFor(nameof(HasActiveCriteria))]
     [NotifyPropertyChangedFor(nameof(IsSearchIdle))]
     private string _searchText = string.Empty;
 
@@ -106,18 +112,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _matchFullPath;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveCriteria))]
     [NotifyPropertyChangedFor(nameof(IsSearchIdle))]
     private FileCategory _selectedCategory = FileCategory.All;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveCriteria))]
     [NotifyPropertyChangedFor(nameof(IsSearchIdle))]
     private string _extensionFilter = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveCriteria))]
     [NotifyPropertyChangedFor(nameof(IsSearchIdle))]
     private int _selectedSizeIndex;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveCriteria))]
     [NotifyPropertyChangedFor(nameof(IsSearchIdle))]
     private int _selectedDateIndex;
 
@@ -133,31 +143,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private string _scopeFolder = string.Empty;
 
     [ObservableProperty]
-    private bool _isFolderModalOpen;
-
-    [ObservableProperty]
-    private string _folderBrowserPath = string.Empty;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasFolderBrowserError))]
-    private string? _folderBrowserError;
-
-    [ObservableProperty]
-    private FolderNodeItem? _selectedBrowserFolder;
+    [NotifyPropertyChangedFor(nameof(HasSelectedItem))]
+    private FileItemViewModel? _selectedItem;
 
     [ObservableProperty]
     private bool _isPreviewVisible;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSystemTheme))]
-    [NotifyPropertyChangedFor(nameof(IsDarkTheme))]
-    [NotifyPropertyChangedFor(nameof(IsLightTheme))]
-    [NotifyPropertyChangedFor(nameof(ThemeTooltip))]
-    private ThemeMode _currentThemeMode;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedItem))]
-    private FileItemViewModel? _selectedItem;
+    private bool _isLogsVisible;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPreviewItem))]
@@ -178,6 +171,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private FileItemViewModel? _pendingDeleteItem;
+
+    [ObservableProperty]
+    private bool _isFolderModalOpen;
+
+    [ObservableProperty]
+    private string _folderBrowserPath = string.Empty;
+
+    [ObservableProperty]
+    private FolderNodeItem? _selectedBrowserFolder;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFolderBrowserError))]
+    private string? _folderBrowserError;
 
     [ObservableProperty]
     private bool _isAboutModalOpen;
@@ -207,17 +213,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private string? _availableUpdateVersion;
 
     private string? _availableUpdateDownloadUrl;
+    private string? _availableUpdateChecksumUrl;
     private string? _availableUpdateReleaseUrl;
 
     public string AppVersion { get; }
-    public string AppDeveloper => "AKZ Team";
+    public string AppDeveloper => "Aozora Kenzu";
+    public string AppOrganization => "AKZ Team";
     public string AppEmail => "aozora@botsec.dev";
     public string AppWebsite => "https://botsec.dev";
     public string AppTelegram => "https://t.me/AozoraKZ";
     public string AppGitHubRepo => GitHubUpdateService.RepoUrl;
-    public string AppLicense => "MIT License (Copyright © 2026 AKZ Team)";
-    public string AppBuiltWith => "C# + .NET 10 + Avalonia UI 11";
+    public string AppLicense => "MIT License (Copyright © 2026 Aozora Kenzu / AKZ Team)";
+    public string AppBuiltWith => "C# + .NET 10 + Avalonia UI 12";
     public string AppFolder => AppContext.BaseDirectory.TrimEnd('\\');
+    public string LogFilePath => _logService.LogFilePath;
 
     public bool CanTriggerUpdateAction => !IsCheckingUpdate && !IsDownloadingUpdate;
 
@@ -302,13 +311,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ? $"Folder Scope: {ScopeFolder} (Click to change)"
         : "Select specific folder scope";
 
-    // Memilih drive atau folder saja hanya mengatur cakupan pencarian, tidak langsung menampilkan seluruh isinya
-    public bool IsSearchIdle =>
-        string.IsNullOrWhiteSpace(SearchText) &&
-        SelectedCategory == FileCategory.All &&
-        string.IsNullOrWhiteSpace(ExtensionFilter) &&
-        SelectedSizeIndex == 0 &&
-        SelectedDateIndex == 0;
+    // Hasil hanya ditampilkan bila pengguna mengetik query atau memilih tab/filter selain default
+    public bool HasActiveCriteria =>
+        !string.IsNullOrWhiteSpace(SearchText) ||
+        SelectedCategory != FileCategory.All ||
+        !string.IsNullOrWhiteSpace(ExtensionFilter) ||
+        SelectedSizeIndex != 0 ||
+        SelectedDateIndex != 0;
+
+    public bool IsSearchIdle => !HasActiveCriteria;
 
     public string IdleSubtitleText
     {
@@ -329,27 +340,30 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool IsSystemTheme => CurrentThemeMode == ThemeMode.System;
-    public bool IsDarkTheme => CurrentThemeMode == ThemeMode.Dark;
-    public bool IsLightTheme => CurrentThemeMode == ThemeMode.Light;
+    public WindowStateData GetSavedWindowState() => _windowState;
 
-    public string ThemeTooltip => CurrentThemeMode switch
+    public void SaveWindowLayout(
+        bool isMaximized,
+        double width,
+        double height,
+        int? x,
+        int? y,
+        double previewWidth,
+        double logsHeight)
     {
-        ThemeMode.System => "Theme: System (Click to switch)",
-        ThemeMode.Dark => "Theme: Dark (Click to switch)",
-        ThemeMode.Light => "Theme: Light (Click to switch)",
-        _ => "Switch Theme"
-    };
-
-    public AppSettings GetSavedSettings() => _settings;
-
-    public void SaveWindowLayout(bool isMaximized, double width, double height, double previewWidth)
-    {
-        _settings.IsMaximized = isMaximized;
-        _settings.WindowWidth = Math.Max(860, width);
-        _settings.WindowHeight = Math.Max(540, height);
-        _settings.PreviewWidth = Math.Clamp(previewWidth, 240, 640);
-        SettingsStore.Save(_settings);
+        _windowState = new WindowStateData
+        {
+            IsMaximized = isMaximized,
+            Width = Math.Max(860, width),
+            Height = Math.Max(540, height),
+            X = x,
+            Y = y,
+            IsPreviewVisible = IsPreviewVisible,
+            PreviewWidth = Math.Clamp(previewWidth, 240, 640),
+            IsLogsVisible = IsLogsVisible,
+            LogsHeight = Math.Clamp(logsHeight, 110, 360)
+        };
+        SettingsStore.SaveWindowState(_windowState);
     }
 
     public async Task InitializeAsync()
@@ -370,8 +384,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     partial void OnIsPreviewVisibleChanged(bool value)
     {
-        _settings.IsPreviewVisible = value;
-        SettingsStore.Save(_settings);
+        _windowState.IsPreviewVisible = value;
+        SettingsStore.SaveWindowState(_windowState);
 
         if (value)
         {
@@ -383,12 +397,40 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    partial void OnIsLogsVisibleChanged(bool value)
+    {
+        _windowState.IsLogsVisible = value;
+        SettingsStore.SaveWindowState(_windowState);
+    }
+
     partial void OnSelectedItemChanged(FileItemViewModel? value)
     {
         if (IsPreviewVisible)
         {
             _ = LoadPreviewForSelectedAsync();
         }
+    }
+
+    private void OnIndexLogEmitted(object? sender, IndexLogEventArgs e)
+    {
+        _logService.Write(e.Level, "Index", e.Message);
+    }
+
+    private void OnLogEntryAdded(object? sender, AppLogEntry entry)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            Logs.Add(entry);
+            while (Logs.Count > 300)
+            {
+                Logs.RemoveAt(0);
+            }
+        });
     }
 
     private void OnIndexStatusChanged(object? sender, IndexStatusEventArgs e)
@@ -399,6 +441,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 return;
             }
+
+            bool countChanged = TotalIndexedCount != e.TotalCount;
+            bool finishedScan = IsIndexing && !e.IsIndexing;
 
             IsIndexing = e.IsIndexing;
             TotalIndexedCount = e.TotalCount;
@@ -412,14 +457,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 _ => IsAdmin ? "NTFS MFT" : "Standard"
             };
 
-            if (!e.IsIndexing || e.Mode == IndexMode.Cache)
+            // Hanya jalankan pencarian ulang saat scan baru saja selesai atau jumlah entri berubah
+            // ketika kriteria pencarian/filter memang aktif.
+            if (HasActiveCriteria && (finishedScan || countChanged))
             {
-                TriggerDebouncedSearch(immediate: true);
+                TriggerDebouncedSearch(immediate: true, forceRefresh: false);
             }
         });
     }
 
-    private void TriggerDebouncedSearch(bool immediate = false)
+    private void TriggerDebouncedSearch(bool immediate = false, bool forceRefresh = false)
     {
         _searchDebounceCts?.Cancel();
         _searchDebounceCts?.Dispose();
@@ -427,10 +474,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _searchDebounceCts = cts;
         CancellationToken ct = cts.Token;
 
-        _ = RunSearchAsync(immediate ? 0 : 60, ct);
+        _ = RunSearchAsync(immediate ? 0 : 60, ct, forceRefresh);
     }
 
-    private async Task RunSearchAsync(int delayMs, CancellationToken ct)
+    private async Task RunSearchAsync(int delayMs, CancellationToken ct, bool forceRefresh = false)
     {
         try
         {
@@ -439,7 +486,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 await Task.Delay(delayMs, ct);
             }
 
-            // Jangan tampilkan hasil apa pun ketika kotak pencarian dan semua filter masih kosong
             if (IsSearchIdle)
             {
                 await Dispatcher.UIThread.InvokeAsync(() =>
@@ -449,6 +495,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                         return;
                     }
 
+                    _lastSearchSignature = null;
+                    _lastPreviewItemPath = null;
                     Results.Clear();
                     SelectedItem = null;
                     ClearPreview();
@@ -461,6 +509,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             FileEntry[] snapshot = _indexService.GetSnapshot();
+            string searchSignature = string.Join(
+                "\u001f",
+                SearchText,
+                UseRegex,
+                CaseSensitive,
+                MatchFullPath,
+                SelectedCategory,
+                ExtensionFilter,
+                SelectedSizeIndex,
+                SelectedDateIndex,
+                SelectedDrive,
+                ScopeFolder,
+                _indexService.TotalCount);
+
+            if (!forceRefresh &&
+                string.Equals(_lastSearchSignature, searchSignature, StringComparison.Ordinal))
+            {
+                return;
+            }
+
             var query = new SearchQuery
             {
                 RawText = SearchText,
@@ -485,9 +553,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var viewItems = new List<FileItemViewModel>(result.Items.Count);
             foreach (FileEntry entry in result.Items)
             {
-                IImage? svg = _iconService.GetSvgIcon(entry);
-                Geometry? fallback = svg == null ? _iconService.GetFallbackGeometry(entry) : null;
-                viewItems.Add(new FileItemViewModel(entry, svg, fallback));
+                (string iconName, IBrush iconBrush) = _iconService.ResolveIcon(entry);
+                viewItems.Add(new FileItemViewModel(entry, iconName, iconBrush));
             }
 
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -497,11 +564,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     return;
                 }
 
+                string previousSignature = _lastSearchSignature ?? string.Empty;
+                bool queryOrFilterChanged = !string.Equals(previousSignature, searchSignature, StringComparison.Ordinal);
+
                 RegexError = result.ErrorMessage;
+                _lastSearchSignature = searchSignature;
+
+                string? previousSelectedPath = SelectedItem?.FullPath;
                 Results.Clear();
                 foreach (FileItemViewModel vm in viewItems)
                 {
                     Results.Add(vm);
+                }
+
+                if (queryOrFilterChanged)
+                {
+                    ResetResultsScrollHandler?.Invoke();
                 }
 
                 HasNoMatches = Results.Count == 0 && string.IsNullOrEmpty(result.ErrorMessage);
@@ -510,7 +588,30 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     : $"{result.TotalMatches:N0} matches";
                 ElapsedText = $"{result.ElapsedMs:0.0} ms";
 
-                SelectedItem = Results.FirstOrDefault();
+                FileItemViewModel? matchedItem = null;
+                if (!string.IsNullOrEmpty(previousSelectedPath))
+                {
+                    for (int i = 0; i < Results.Count; i++)
+                    {
+                        if (string.Equals(Results[i].FullPath, previousSelectedPath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            matchedItem = Results[i];
+                            break;
+                        }
+                    }
+                }
+
+                FileItemViewModel? nextSelection = matchedItem ?? Results.FirstOrDefault();
+                if (!ReferenceEquals(SelectedItem, nextSelection))
+                {
+                    SelectedItem = nextSelection;
+                }
+                else if (SelectedItem != null && IsPreviewVisible &&
+                         !string.Equals(_lastPreviewItemPath, SelectedItem.FullPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    _ = LoadPreviewForSelectedAsync();
+                }
+
                 if (SelectedItem == null)
                 {
                     ClearPreview();
@@ -535,6 +636,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (target == null)
         {
             ClearPreview();
+            return;
+        }
+
+        if (string.Equals(_lastPreviewItemPath, target.FullPath, StringComparison.OrdinalIgnoreCase) &&
+            PreviewData != null &&
+            (!IsImagePreview || PreviewBitmap != null))
+        {
             return;
         }
 
@@ -570,7 +678,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
+            // Hanya ganti PreviewData dan PreviewBitmap setelah bitmap siap agar transisi tidak berkedip kosong
             Bitmap? oldBitmap = PreviewBitmap;
+            _lastPreviewItemPath = target.FullPath;
             PreviewBitmap = loadedBitmap;
             PreviewData = data;
             oldBitmap?.Dispose();
@@ -590,6 +700,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void ClearPreview()
     {
+        _lastPreviewItemPath = null;
         Bitmap? old = PreviewBitmap;
         PreviewBitmap = null;
         PreviewData = null;
@@ -597,36 +708,36 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void CycleTheme()
+    private void ToggleLogs()
     {
-        CurrentThemeMode = CurrentThemeMode switch
-        {
-            ThemeMode.System => ThemeMode.Dark,
-            ThemeMode.Dark => ThemeMode.Light,
-            ThemeMode.Light => ThemeMode.System,
-            _ => ThemeMode.Dark
-        };
-
-        ApplyThemeVariant(CurrentThemeMode);
-        _settings.Theme = CurrentThemeMode;
-        SettingsStore.Save(_settings);
-
-        ShowToast("Theme Updated", $"Switched to {CurrentThemeMode} theme.", ToastSeverity.Info);
+        IsLogsVisible = !IsLogsVisible;
     }
 
-    private static void ApplyThemeVariant(ThemeMode mode)
+    [RelayCommand]
+    private void ClearLogs()
     {
-        if (Application.Current == null)
-        {
-            return;
-        }
+        _logService.ClearMemory();
+        Logs.Clear();
+    }
 
-        Application.Current.RequestedThemeVariant = mode switch
+    [RelayCommand]
+    private void OpenLogFile()
+    {
+        try
         {
-            ThemeMode.Dark => ThemeVariant.Dark,
-            ThemeMode.Light => ThemeVariant.Light,
-            _ => ThemeVariant.Default
-        };
+            if (File.Exists(_logService.LogFilePath))
+            {
+                _shellService.OpenInExplorer(_logService.LogFilePath);
+            }
+            else
+            {
+                _shellService.OpenFile(SettingsStore.ResolveLogsDirectory());
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast("Log Error", ex.Message, ToastSeverity.Error);
+        }
     }
 
     [RelayCommand]
@@ -710,6 +821,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ScopeFolder = normalized;
         IsFolderModalOpen = false;
         FocusSearchBoxHandler?.Invoke();
+        _logService.Info("Search", $"Folder scope set: {ScopeFolder}");
         ShowToast("Folder Scope Set", ScopeFolder, ToastSeverity.Success);
     }
 
@@ -730,6 +842,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         ScopeFolder = string.Empty;
         IsFolderModalOpen = false;
+        _logService.Info("Search", "Folder scope cleared.");
         ShowToast("Folder Scope Cleared", "Searching across selected drives.", ToastSeverity.Info);
     }
 
@@ -754,6 +867,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ScopeFolder = normalized;
         SearchText = string.Empty;
         FocusSearchBoxHandler?.Invoke();
+        _logService.Info("Search", $"Folder scope set from item: {ScopeFolder}");
         ShowToast("Folder Scope Set", ScopeFolder, ToastSeverity.Success);
     }
 
@@ -828,9 +942,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         try
         {
             _shellService.OpenFile(SelectedItem.FullPath);
+            _logService.Info("Shell", $"Opened: {SelectedItem.FullPath}");
         }
         catch (Exception ex)
         {
+            _logService.Error("Shell", $"Open failed: {ex.Message}");
             ShowToast("Open Failed", ex.Message, ToastSeverity.Error);
         }
     }
@@ -849,6 +965,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            _logService.Error("Shell", $"Explorer failed: {ex.Message}");
             ShowToast("Explorer Error", ex.Message, ToastSeverity.Error);
         }
     }
@@ -883,9 +1000,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         try
         {
             _shellService.OpenTerminalHere(SelectedItem.FullPath);
+            _logService.Info("Shell", $"Opened terminal at: {SelectedItem.FullPath}");
         }
         catch (Exception ex)
         {
+            _logService.Error("Shell", $"Terminal failed: {ex.Message}");
             ShowToast("Terminal Error", ex.Message, ToastSeverity.Error);
         }
     }
@@ -933,15 +1052,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     SelectedItem = Results.FirstOrDefault();
                 }
 
+                _logService.Ok("Shell", $"Moved to Recycle Bin: {item.FullPath}");
                 ShowToast("Moved to Recycle Bin", item.Name, ToastSeverity.Success);
             }
             else
             {
+                _logService.Warn("Shell", $"Failed to move to Recycle Bin: {item.FullPath}");
                 ShowToast("Delete Failed", $"Could not move '{item.Name}' to Recycle Bin.", ToastSeverity.Error);
             }
         }
         catch (Exception ex)
         {
+            _logService.Error("Shell", $"Delete error: {ex.Message}");
             ShowToast("Delete Error", ex.Message, ToastSeverity.Error);
         }
     }
@@ -949,6 +1071,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ReindexAsync()
     {
+        _logService.Info("Index", "Manual full re-index requested (F5).");
         ShowToast("Re-indexing", "Refreshing file index in background...", ToastSeverity.Info);
         await _indexService.RefreshIndexAsync(loadCacheFirst: false);
         ShowToast("Index Complete", $"Indexed {TotalIndexedCount:N0} items.", ToastSeverity.Success);
@@ -966,11 +1089,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         bool started = _shellService.RestartAsAdministrator();
         if (started)
         {
+            _logService.Info("App", "Restarting with Administrator privileges.");
             Program.ReleaseSingleInstance();
             CloseApplicationHandler?.Invoke();
         }
         else
         {
+            _logService.Warn("App", "UAC elevation cancelled by user.");
             ShowToast("Elevation Cancelled", "Administrator permission was declined. Continuing in Standard mode.", ToastSeverity.Warning);
         }
     }
@@ -995,7 +1120,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        // Jika pembaruan sudah ditemukan, unduh .exe baru lalu ganti & restart aplikasi portable
         if (HasAvailableUpdate)
         {
             if (string.IsNullOrEmpty(_availableUpdateDownloadUrl))
@@ -1012,10 +1136,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            string stagedExe = Path.Combine(Path.GetTempPath(), $"QuickFind.update.{Environment.ProcessId}.exe");
+            string updatesDir = SettingsStore.ResolveUpdatesDirectory();
+            string stagedExe = Path.Combine(updatesDir, $"QuickFind.update.{Environment.ProcessId}.exe");
             IsDownloadingUpdate = true;
             UpdateDownloadProgress = 0;
             UpdateStatusText = $"Downloading {AvailableUpdateVersion}...";
+            _logService.Info("Updater", $"Downloading update {AvailableUpdateVersion} into data/updates/...");
 
             try
             {
@@ -1025,8 +1151,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                     UpdateStatusText = $"Downloading {AvailableUpdateVersion}... {pct:0}%";
                 });
 
-                await _updateService.DownloadUpdateAsync(_availableUpdateDownloadUrl, stagedExe, progress);
-                UpdateStatusText = "Applying update and restarting QuickFind...";
+                await _updateService.DownloadUpdateAsync(
+                    _availableUpdateDownloadUrl,
+                    stagedExe,
+                    _availableUpdateChecksumUrl,
+                    progress);
+
+                UpdateStatusText = "Verified SHA-256. Applying update and restarting QuickFind...";
+                _logService.Ok("Updater", $"Update {AvailableUpdateVersion} verified and staged.");
 
                 Program.ReleaseSingleInstance();
                 _updateService.LaunchPortableUpdateAndRestart(stagedExe, currentExe, Environment.ProcessId);
@@ -1036,6 +1168,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 IsDownloadingUpdate = false;
                 UpdateStatusText = $"Download failed: {ex.Message}";
+                _logService.Error("Updater", $"Update failed: {ex.Message}");
                 ShowToast("Update Failed", ex.Message, ToastSeverity.Error);
             }
 
@@ -1044,28 +1177,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         IsCheckingUpdate = true;
         UpdateStatusText = "Checking GitHub for updates...";
+        _logService.Info("Updater", "Checking GitHub Releases for latest version...");
 
         try
         {
             UpdateCheckResult result = await _updateService.CheckForUpdateAsync(AppVersion);
             UpdateStatusText = result.StatusMessage;
             _availableUpdateDownloadUrl = result.DownloadUrl;
+            _availableUpdateChecksumUrl = result.ChecksumUrl;
             _availableUpdateReleaseUrl = result.ReleasePageUrl;
 
             if (result.Success && result.UpdateAvailable)
             {
                 AvailableUpdateVersion = result.LatestVersion;
                 HasAvailableUpdate = true;
+                _logService.Ok("Updater", $"New version available: {result.LatestVersion}");
                 ShowToast("Update Available", $"QuickFind {result.LatestVersion} is ready to install.", ToastSeverity.Success);
             }
             else if (result.Success)
             {
                 HasAvailableUpdate = false;
                 AvailableUpdateVersion = null;
+                _logService.Info("Updater", result.StatusMessage);
                 ShowToast("Up to Date", result.StatusMessage, ToastSeverity.Info);
             }
             else
             {
+                _logService.Warn("Updater", result.StatusMessage);
                 ShowToast("Update Check", result.StatusMessage, ToastSeverity.Warning);
             }
         }
@@ -1127,7 +1265,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            // Batasi maksimal 4 toast aktif agar tampilan tetap rapi
             while (Toasts.Count >= 4)
             {
                 Toasts.RemoveAt(0);
@@ -1159,6 +1296,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _previewCts?.Dispose();
         ClearPreview();
         _indexService.StatusChanged -= OnIndexStatusChanged;
+        _indexService.LogEmitted -= OnIndexLogEmitted;
+        _logService.EntryAdded -= OnLogEntryAdded;
         _indexService.Dispose();
     }
 }

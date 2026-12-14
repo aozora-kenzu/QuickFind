@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="QuickFind Logo" width="96" height="96" />
+<img src="src/QuickFind.App/Assets/appicon.png" alt="QuickFind Logo" width="96" height="96" />
 
-<h1>QuickFind (v1.0.0)</h1>
+<h1>QuickFind v1 (v1.0.1)</h1>
 
 <p><strong>Instant, Lightweight, Portable File &amp; Folder Search for Windows</strong><br />
-Built with <strong>.NET 10</strong> + <strong>Avalonia UI 11.3</strong> &middot; Zero Edge / WebView2 Overhead &middot; Styled with Zed.dev Frameless UI &amp; Ioskeley Mono</p>
+Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> &middot; Zero Edge / WebView2 Overhead &middot; Styled with Zed-Inspired GitHub Dark UI &amp; Ioskeley Mono</p>
 
 <p>
   <a href="https://github.com/aozora-kenzu/QuickFind/releases"><img src="https://badges.botsec.dev/github/v/release/aozora-kenzu/QuickFind?logo=github&amp;logoColor=white" alt="Release" /></a>
@@ -17,7 +17,7 @@ Built with <strong>.NET 10</strong> + <strong>Avalonia UI 11.3</strong> &middot;
   <a href="https://github.com/aozora-kenzu/QuickFind/releases"><img src="https://badges.botsec.dev/github/downloads/aozora-kenzu/QuickFind/total?logo=github&amp;logoColor=white" alt="Total downloads" /></a>
   <img src="https://badges.botsec.dev/badge/Windows-10%2F11-0078D4" alt="Windows 10/11" />
   <img src="https://badges.botsec.dev/badge/.NET-10-512BD4?logo=dotnet&amp;logoColor=white" alt=".NET 10" />
-  <img src="https://badges.botsec.dev/badge/Avalonia-11.3-3fb950?logo=avaloniaui&amp;logoColor=white" alt="Avalonia 11.3" />
+  <img src="https://badges.botsec.dev/badge/Avalonia-12.2-3fb950?logo=avaloniaui&amp;logoColor=white" alt="Avalonia 12.2" />
 </p>
 
 <p>
@@ -28,7 +28,7 @@ Built with <strong>.NET 10</strong> + <strong>Avalonia UI 11.3</strong> &middot;
 
 <br />
 
-<img src="docs/screenshots/main-idle.png" alt="QuickFind Main Workspace" width="900" />
+<img src="docs/screenshots/main-idle.png" alt="QuickFind v1 Main Workspace" width="900" />
 
 </div>
 
@@ -36,84 +36,67 @@ Built with <strong>.NET 10</strong> + <strong>Avalonia UI 11.3</strong> &middot;
 
 ## Overview
 
-**QuickFind** is a portable single-file (`.exe`) Windows desktop search utility built with **C# / .NET 10** and **Avalonia UI 11**, designed as a fast, responsive alternative to the slow built-in Windows Explorer search.
+**QuickFind v1** is a 100% portable single-file (`.exe`) Windows desktop search utility built with **C# / .NET 10** and **Avalonia UI 12**, engineered as a fast, responsive alternative to the built-in Windows Explorer search with zero WebView2 or browser bloat.
 
-Styled after **zed.dev** with a frameless custom header, `Ioskeley Mono` typography, smooth expanding hover underlines, custom in-app modals/toasts (zero native OS dialogs), and hybrid NTFS MFT + parallel scanning, QuickFind indexes over a million files and returns matches in milliseconds.
+Styled with a strict **GitHub Dark** palette, frameless Zed-inspired custom titlebar, `Ioskeley Mono` typography, locally embedded **Hugeicons** (`HugeIcon`), custom in-app modals/toasts (zero native OS dialogs), collapsible **Live Logs** (`Ctrl+J`), and a hybrid **NTFS MFT + Parallel Scan** engine, QuickFind indexes over a million files and returns matches in milliseconds.
 
 ---
 
 ## Screenshots
 
-### Ready to Search (Idle Workspace)
-![QuickFind Ready to Search](docs/screenshots/main-idle.png)
-
-### Instant Search Results & Live Quick Preview
-![QuickFind Search Results](docs/screenshots/search-results.png)
-
-### About & Portable Self-Update Modal
-![QuickFind About Modal](docs/screenshots/about-modal.png)
+| Ready to Search (`Idle Workspace`) | Instant Search & Quick Preview (`Results`) |
+| :---: | :---: |
+| <img src="docs/screenshots/main-idle.png" alt="QuickFind Ready to Search" /> | <img src="docs/screenshots/search-results.png" alt="QuickFind Search Results" /> |
+| **About & Portable Self-Update (`About`)** | **Workspace Overview (`Idle`)** |
+| <img src="docs/screenshots/about-modal.png" alt="QuickFind About Modal" /> | <img src="docs/screenshots/main-idle.png" alt="QuickFind Workspace" /> |
 
 ---
 
 ## Highlights
 
-- **Hybrid Indexing Engine**:
+- **Hybrid Indexing Engine & Subtree-Safe Watcher**
   - **NTFS MFT Turbo Mode** *(when run as Administrator)*: Reads the NTFS Master File Table directly via Win32 `FSCTL_ENUM_USN_DATA` for ultra-fast indexing.
-  - **Parallel Scan + Smart Binary Cache** *(standard non-Admin & non-NTFS drives)*: Scans in parallel using throttled `BelowNormal` worker threads, saves a deduplicated `.qfcache` binary index, skips redundant full scans while the cache is fresh, and stays synced in real time via `FileSystemWatcher`.
-- **Instant Debounced Search**:
-  - Multi-term matching, wildcards (`*` and `?`), full Regular Expressions (`.*`), Case Sensitivity (`Aa`), and Full Path matching (`//`).
-  - Specific scope filters: Category chips (`All`, `Folders`, `Files`, `Documents`, `Images`, `Videos`, `Audio`, `Code`, `Archives`), Extension, Drive selector, Specific Folder Picker, Size, and Date Modified.
-- **Quick Preview Panel**:
-  - Live async preview for **Text / Code** (first 64 KB with word wrap), **Images** (memory-safe async decode), **Folder summaries**, and detailed file metadata.
-- **Native Windows Actions & Custom In-App UI**:
-  - Open file/folder, Reveal in Windows Explorer, Copy Full Path, Open Terminal Here (`wt.exe` / `cmd.exe`), Search Inside Folder, and Safe Move to Recycle Bin (`SHFileOperationW`).
-  - Non-blocking Toast notifications, custom delete confirmation & folder picker modals, icon-only actions with tooltips, and **System / Dark / Light** theme switcher.
-- **Single-Instance & Portable Self-Update**:
-  - Prevents duplicate instances and brings the active window to the foreground.
-  - Built-in **Check App Update** and **Update & Restart** against [`aozora-kenzu/QuickFind`](https://github.com/aozora-kenzu/QuickFind) releases—downloads the new portable `.exe`, safely replaces the running executable on exit, and relaunches automatically.
+  - **Parallel Scan + Binary Cache**: Scans non-Admin or non-NTFS drives using throttled `BelowNormal` worker threads, saves a string-deduplicated `index.qfcache` cache, and syncs live via `FileSystemWatcher` with full subtree delete/rename tracking and ancestor-path directory exclusion.
+- **Zed-Inspired GitHub Dark UI & Collapsible Live Logs**
+  - Strict GitHub Dark palette (`#0d1117`, `#161b22`, `#010409`, `#30363d`), bundled `Ioskeley Mono` font, 34 embedded Hugeicons SVGs rendered cleanly via `HugeIcon`, persistent window geometry & Maximized restoration validated against active monitors (`data/window-state.json`), and collapsible Live Logs (`Ctrl+J`) persisted to `data/logs/quickfind.log`.
+- **Instant Debounced Search & Quick Preview**
+  - Multi-term matching, wildcards (`*`, `?`), Regular Expressions, Case Sensitivity, Full Path matching, category chips, extension/size/date filters, drive selector, and custom Folder Scope browser.
+  - Live async preview for **Text / Code** (first 64 KB), **Images**, **Folder summaries**, and detailed file metadata.
+- **Single-Instance & SHA-256 Verified Self-Updater**
+  - Prevents duplicate instances and activates the running window on relaunch.
+  - Built-in **Check App Update** and **Update & Restart** targeting [`aozora-kenzu/QuickFind`](https://github.com/aozora-kenzu/QuickFind) releases with fail-closed SHA-256 checksum verification staged inside `data/updates/`.
 
 ---
 
-## Search Syntax & Inline Operators
+## Supported Capabilities
 
-| Syntax | Description | Example |
-| :--- | :--- | :--- |
-| `word1 word2` | Match items containing all terms | `report 2026` |
-| `*` / `?` | Wildcard matching | `*.pdf`, `log_??.txt` |
-| `ext:<ext>` | Filter by file extension | `ext:cs`, `ext:.json` |
-| `type:<cat>` | Filter by category (`folder`, `file`, `doc`, `img`, `vid`, `audio`, `code`, `zip`) | `type:folder` |
-| `in:<path>` / `dir:<path>` | Scope search inside a specific folder (quote paths with spaces) | `in:"D:\My Projects" app` |
-| `size:><size>` / `size:<<size>` | Filter by size (`B`, `KB`, `MB`, `GB`) | `size:>10mb` |
-| `dm:<range>` | Date modified (`today`, `7d`, `30d`, `year`) | `dm:today` |
-
----
-
-## Keyboard Shortcuts
-
-| Shortcut | Action |
+| Category | Included Features & Operators |
 | :--- | :--- |
-| `Ctrl + F` / `Ctrl + L` | Focus and select search input |
-| `Ctrl + P` | Toggle Quick Preview panel |
-| `F1` | Open / Close About & Update modal |
-| `F5` | Rebuild full index |
-| `Esc` | Close active modal or clear search / filters |
-| `Enter` | Open selected file or folder |
-| `Ctrl + Enter` | Reveal selected item in Windows Explorer |
-| `Ctrl + C` | Copy full path of selected item |
-| `Delete` | Open Recycle Bin confirmation modal |
+| **Indexing & Sync** | NTFS MFT (`FSCTL_ENUM_USN_DATA`), Parallel `FileSystemEnumerable`, `.qfcache` deduplicated binary cache, real-time `FileSystemWatcher` with subtree delete/rename & ancestor exclusion |
+| **Search Syntax** | Multi-term (`word1 word2`), wildcards (`*.pdf`, `log_??.txt`), Regular Expressions, Case Sensitivity, Full Path matching |
+| **Inline Operators** | `ext:<ext>`, `type:<folder\|file\|doc\|img\|vid\|audio\|code\|zip>`, `in:<path>` / `dir:<path>`, `size:><size>` / `size:<<size>`, `dm:<today\|7d\|30d\|year>` |
+| **Quick Preview** | Async Text / Code viewer (first 64 KB), memory-safe Image decode, Folder summary, Size / Modified / Created / Attributes metadata |
+| **Windows Actions** | Open (`Enter`), Reveal in Explorer (`Ctrl+Enter`), Copy Full Path (`Ctrl+C`), Open Terminal Here (`wt.exe`/`cmd.exe`), Search Inside Folder, Safe Recycle Bin (`Delete` via `SHFileOperationW`) |
+| **Shortcuts & Diagnostics** | `Ctrl+F` / `Ctrl+L` focus search, `Ctrl+P` toggle preview, `Ctrl+J` toggle live logs, `F1` About & Updater, `F5` rebuild index, `Esc` close modal / clear filters |
 
 ---
 
 ## Portable Setup & Directory Layout
 
-1. Download the latest `QuickFind.exe` from [GitHub Releases](https://github.com/aozora-kenzu/QuickFind/releases/latest).
-2. Place `QuickFind.exe` in any folder (settings and index cache are stored portably in `<AppFolder>\data\`, with automatic fallback to `%LocalAppData%\QuickFind` if the folder is read-only).
-3. To check for updates, click the **About (`i`)** button in the top-right header (or press `F1`) and click **Check App Update**. When a new release is available, click **Update & Restart** to download, replace the portable `.exe`, and relaunch automatically.
+Download either the standalone `QuickFind.exe` or the portable `QuickFind-v1.0.1-win-x64-portable.zip` archive from the [Releases](https://github.com/aozora-kenzu/QuickFind/releases) page (verified via `QuickFind.exe.sha256`) and place `QuickFind.exe` in any writable folder (e.g., `D:\Tools\QuickFind\`).
+
+All settings, window geometry, binary index caches, activity logs, and staged updates are stored strictly inside the portable `data/` directory alongside `QuickFind.exe` — with **zero** Windows Registry writes and **zero** `%AppData%` footprint:
 
 ```text
 QuickFind/
-├── QuickFind.exe                # Self-contained .NET 10 single-file executable
-└── data/                        # Portable settings & index cache (next to the .exe)
+├── QuickFind.exe
+└── data/
+    ├── settings.json          # Portable preferences & excluded directories
+    ├── window-state.json      # Persisted size, position, Maximized, preview & log drawer state
+    ├── index.qfcache          # Deduplicated binary search index cache
+    ├── logs/
+    │   └── quickfind.log      # Auto-rotating activity & indexing logs (5 MB max)
+    └── updates/               # Staged SHA-256 verified self-updates
 ```
 
 ---
@@ -121,34 +104,26 @@ QuickFind/
 ## Build, Test & Publish from Source
 
 ### Prerequisites
-
+- [Windows 10 / 11 (x64)](https://www.microsoft.com/windows)
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Windows 10 / 11 (x64)
 
-### Quick Build (`publish.ps1`)
+### Quick Build & Test (`build.bat`)
+Runs Release unit tests and publishes a self-contained single-file executable to `dist\win-x64\QuickFind.exe` (with `.sha256` checksum):
 
-Publishes the self-contained single-file portable executable to `dist\QuickFind.exe`:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\publish.ps1
+```bat
+build.bat
 ```
+
+Optional flags:
+- `build.bat --no-pause` — skip the final `pause` prompt for CI or automated terminal runs
 
 ### Manual Commands
 
 ```powershell
-# Clone the repository
-git clone https://github.com/aozora-kenzu/QuickFind.git
-cd QuickFind
-
-# Build and run unit tests
-dotnet build QuickFind.sln -c Release
-dotnet test QuickFind.sln -c Release --verbosity normal
-
-# Publish self-contained single-file portable executable to dist\QuickFind.exe
-powershell -ExecutionPolicy Bypass -File .\publish.ps1
+dotnet test QuickFind.sln --configuration Release
+dotnet build src\QuickFind.App\QuickFind.App.csproj -c Release
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1
 ```
-
-> No CI workflow (`.github/workflows/`) exists in this repository yet — builds and releases are done from a PC for now.
 
 ---
 
@@ -156,16 +131,16 @@ powershell -ExecutionPolicy Bypass -File .\publish.ps1
 
 ```text
 QuickFind/
-├── QuickFind.sln                # Visual Studio / dotnet solution
-├── publish.ps1                  # One-click Release publish to dist\QuickFind.exe
-├── docs/
-│   ├── icon.png                 # App icon
-│   └── screenshots/             # Application workspace screenshots for documentation
+├── .github/workflows/         # Automated CI (ci.yml) & tag-triggered GitHub Releases (release.yml)
+├── build.bat                  # One-click Release test + portable single-file build wrapper
 ├── src/
-│   ├── QuickFind.App/           # Avalonia UI 11 desktop app (frameless zed.dev UI, Ioskeley Mono)
-│   └── QuickFind.Core/          # Hybrid indexing engine (NTFS MFT + parallel scan, .qfcache)
-└── tests/
-    └── QuickFind.Core.Tests/    # Offline xUnit verification suite
+│   ├── QuickFind.Core/        # Pure .NET 10 engine: NTFS MFT, Parallel Scan, .qfcache, SearchEngine, AppLogService, Updater
+│   └── QuickFind.App/         # Avalonia UI 12 MVVM app, GitHub Dark theme, bundled Ioskeley Mono, HugeIcon & 34 Hugeicons SVGs
+├── tests/
+│   └── QuickFind.Core.Tests/  # Offline xUnit verification suite (Search, Scanner, Cache, Watcher subtree/exclusions, Storage, Updater)
+└── scripts/
+    ├── generate-icon.ps1      # Programmatic multi-size icon.ico & appicon.png generator
+    └── publish.ps1            # Single-file win-x64 release publisher + SHA-256 generator
 ```
 
 ---
@@ -183,4 +158,4 @@ QuickFind/
 
 ## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for full details.

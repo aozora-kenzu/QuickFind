@@ -4,23 +4,20 @@ using QuickFind.Core.Models;
 namespace QuickFind.App.ViewModels;
 
 /// <summary>
-/// Pembungkus FileEntry untuk pengikatan cepat pada DataGrid tervirtualisasi.
+/// Pembungkus FileEntry untuk pengikatan cepat pada DataGrid tervirtualisasi dengan HugeIcon.
 /// </summary>
 public sealed class FileItemViewModel
 {
-    public FileItemViewModel(FileEntry entry, IImage? svgIcon, Geometry? fallbackGeometry)
+    public FileItemViewModel(FileEntry entry, string iconName, IBrush iconBrush)
     {
         Entry = entry;
-        SvgIcon = svgIcon;
-        FallbackGeometry = fallbackGeometry;
+        IconName = iconName;
+        IconBrush = iconBrush;
     }
 
     public FileEntry Entry { get; }
-    public IImage? SvgIcon { get; }
-    public Geometry? FallbackGeometry { get; }
-
-    public bool HasSvgIcon => SvgIcon != null;
-    public bool UseFallbackIcon => SvgIcon == null;
+    public string IconName { get; }
+    public IBrush IconBrush { get; }
 
     public string Name => Entry.Name;
     public string ParentPath => Entry.ParentPath;

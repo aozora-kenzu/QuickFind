@@ -1,69 +1,50 @@
-using System.Collections.Concurrent;
-using Avalonia;
 using Avalonia.Media;
-using Avalonia.Platform;
-using Avalonia.Svg.Skia;
 using QuickFind.Core.Models;
 
 namespace QuickFind.App.Services;
 
 /// <summary>
-/// Menyediakan ikon SVG dari koleksi thesvg dan fallback ikon vektor berdasarkan ekstensi berkas.
+/// Memetakan FileEntry ke nama ikon Hugeicons dan warna aksen GitHub Dark secara zero-allocation.
 /// </summary>
 public sealed class FileIconService
 {
-    private readonly ConcurrentDictionary<string, IImage?> _svgCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly SolidColorBrush FolderBrush = new(Color.Parse("#e3b341"));
+    private static readonly SolidColorBrush CodeBrush = new(Color.Parse("#58a6ff"));
+    private static readonly SolidColorBrush ScriptBrush = new(Color.Parse("#3fb950"));
+    private static readonly SolidColorBrush ImageBrush = new(Color.Parse("#bc8cff"));
+    private static readonly SolidColorBrush VideoBrush = new(Color.Parse("#f85149"));
+    private static readonly SolidColorBrush AudioBrush = new(Color.Parse("#d29922"));
+    private static readonly SolidColorBrush ArchiveBrush = new(Color.Parse("#d29922"));
+    private static readonly SolidColorBrush DatabaseBrush = new(Color.Parse("#bc8cff"));
+    private static readonly SolidColorBrush TextBrush = new(Color.Parse("#e6edf3"));
+    private static readonly SolidColorBrush DefaultBrush = new(Color.Parse("#8b949e"));
 
-    private static readonly Dictionary<string, string> ExtensionToSvgName = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> CodeExts = new(StringComparer.OrdinalIgnoreCase)
     {
-        [".cs"] = "csharp",
-        [".csproj"] = "dotnet",
-        [".sln"] = "dotnet",
-        [".slnx"] = "dotnet",
-        [".py"] = "python",
-        [".js"] = "javascript",
-        [".mjs"] = "javascript",
-        [".cjs"] = "javascript",
-        [".jsx"] = "javascript",
-        [".ts"] = "typescript",
-        [".tsx"] = "typescript",
-        [".json"] = "json",
-        [".md"] = "markdown",
-        [".markdown"] = "markdown",
-        [".html"] = "html5",
-        [".htm"] = "html5",
-        [".css"] = "css3",
-        [".scss"] = "css3",
-        [".java"] = "java",
-        [".pdf"] = "pdf",
-        [".zip"] = "7zip",
-        [".7z"] = "7zip",
-        [".rar"] = "7zip",
-        [".tar"] = "7zip",
-        [".gz"] = "7zip",
-        [".ps1"] = "powershell",
-        [".psm1"] = "powershell",
-        [".sh"] = "gnu-bash",
-        [".bash"] = "gnu-bash",
-        [".php"] = "php",
-        [".rs"] = "rust",
-        [".go"] = "go",
-        [".c"] = "cplusplus",
-        [".cpp"] = "cplusplus",
-        [".h"] = "cplusplus",
-        [".hpp"] = "cplusplus",
-        [".sql"] = "sqlite",
-        [".db"] = "sqlite",
-        [".sqlite"] = "sqlite",
-        [".yaml"] = "yaml",
-        [".yml"] = "yaml",
-        [".xml"] = "xml",
-        [".axaml"] = "xml",
-        [".xaml"] = "xml",
-        [".exe"] = "windows11",
-        [".msi"] = "windows11",
-        [".gitignore"] = "git",
-        [".gitattributes"] = "git"
+        ".cs", ".csproj", ".sln", ".slnx", ".py", ".js", ".mjs", ".cjs", ".jsx",
+        ".ts", ".tsx", ".json", ".html", ".htm", ".css", ".scss", ".java",
+        ".php", ".rs", ".go", ".c", ".cpp", ".h", ".hpp", ".yaml", ".yml",
+        ".xml", ".axaml", ".xaml", ".toml", ".vue", ".svelte"
+    };
+
+    private static readonly HashSet<string> ScriptExts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".ps1", ".psm1", ".sh", ".bash", ".bat", ".cmd", ".exe", ".msi"
+    };
+
+    private static readonly HashSet<string> TextExts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".txt", ".md", ".markdown", ".pdf", ".doc", ".docx", ".rtf", ".csv", ".log", ".ini", ".cfg"
+    };
+
+    private static readonly HashSet<string> DatabaseExts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".sql", ".db", ".sqlite", ".sqlite3", ".mdb"
+    };
+
+    private static readonly HashSet<string> ArchiveExts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz"
     };
 
     private static readonly HashSet<string> ImageExts = new(StringComparer.OrdinalIgnoreCase)
@@ -81,75 +62,61 @@ public sealed class FileIconService
         ".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a"
     };
 
-    public IImage? GetSvgIcon(FileEntry entry)
+    public (string IconName, IBrush Brush) ResolveIcon(FileEntry entry)
     {
-        string? iconName = null;
         if (entry.IsDirectory)
         {
-            iconName = "azure-folder-blank";
-        }
-        else if (string.Equals(entry.Name, "Dockerfile", StringComparison.OrdinalIgnoreCase))
-        {
-            iconName = "docker";
-        }
-        else if (!string.IsNullOrEmpty(entry.Extension) &&
-                 ExtensionToSvgName.TryGetValue(entry.Extension, out string? mapped))
-        {
-            iconName = mapped;
+            return ("folder", FolderBrush);
         }
 
-        return iconName == null ? null : LoadSvgByName(iconName);
-    }
-
-    public IImage? LoadSvgByName(string iconName)
-    {
-        return _svgCache.GetOrAdd(iconName, static name =>
+        string ext = entry.Extension;
+        if (string.IsNullOrEmpty(ext))
         {
-            try
-            {
-                var uri = new Uri($"avares://QuickFind.App/Assets/Icons/thesvg/{name}.svg");
-                if (!AssetLoader.Exists(uri))
-                {
-                    return null;
-                }
-
-                using Stream stream = AssetLoader.Open(uri);
-                SvgSource source = SvgSource.LoadFromStream(stream);
-                return new SvgImage { Source = source };
-            }
-            catch
-            {
-                return null;
-            }
-        });
-    }
-
-    public Geometry? GetFallbackGeometry(FileEntry entry)
-    {
-        string resourceKey = "IconFileGeneric";
-        if (entry.IsDirectory)
-        {
-            resourceKey = "IconFolderGeneric";
-        }
-        else if (ImageExts.Contains(entry.Extension))
-        {
-            resourceKey = "IconImageFile";
-        }
-        else if (VideoExts.Contains(entry.Extension))
-        {
-            resourceKey = "IconVideoFile";
-        }
-        else if (AudioExts.Contains(entry.Extension))
-        {
-            resourceKey = "IconAudioFile";
+            return string.Equals(entry.Name, "Dockerfile", StringComparison.OrdinalIgnoreCase)
+                ? ("file-code", CodeBrush)
+                : ("file", DefaultBrush);
         }
 
-        if (Application.Current?.TryGetResource(resourceKey, Application.Current.ActualThemeVariant, out object? res) == true &&
-            res is Geometry geo)
+        if (CodeExts.Contains(ext))
         {
-            return geo;
+            return ("file-code", CodeBrush);
         }
 
-        return null;
+        if (ScriptExts.Contains(ext))
+        {
+            return ("file-terminal", ScriptBrush);
+        }
+
+        if (ImageExts.Contains(ext))
+        {
+            return ("file-image", ImageBrush);
+        }
+
+        if (VideoExts.Contains(ext))
+        {
+            return ("file-video", VideoBrush);
+        }
+
+        if (AudioExts.Contains(ext))
+        {
+            return ("file-audio", AudioBrush);
+        }
+
+        if (ArchiveExts.Contains(ext))
+        {
+            return ("file-zip", ArchiveBrush);
+        }
+
+        if (DatabaseExts.Contains(ext))
+        {
+            return ("file-database", DatabaseBrush);
+        }
+
+        if (TextExts.Contains(ext))
+        {
+            return ("file-text", TextBrush);
+        }
+
+        return ("file", DefaultBrush);
     }
 }

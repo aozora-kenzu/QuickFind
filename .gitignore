@@ -1,17 +1,38 @@
-# Artefak hasil kompilasi .NET dan paket NuGet
+# Build artifacts
 bin/
 obj/
+dist/
+publish/
 TestResults/
-*.user
-*.suo
 *.pdb
 
-# Output executable portable dan cache data runtime
-dist/
+# Portable runtime data & caches (NEVER commit)
 data/
+*.db
+*.sqlite
+*.sqlite3
 *.qfcache
+*.log
 
-# Folder IDE lokal
+# Environment & secrets
+.env
+.env.*
+settings.json
+
+# Planning, reviews & release automation scratch
+PLAN.md
+REVIEW.md
+CODE_REVIEW.md
+RELEASE_NOTES.md
+
+# IDE & user files
 .vs/
 .vscode/
 .idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+*.nupkg
+*.snupkg
